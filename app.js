@@ -27,6 +27,15 @@ function escapeHTML(str) {
     .replace(/'/g, '&#039;');
 }
 
+function renderChannelBadge(ch) {
+  const chNum = parseInt(ch, 10);
+  const isPvp = chNum === 5 || chNum === 9 || chNum === 10;
+  const isGold = chNum >= 1 && chNum <= 5;
+  const typeClass = isPvp ? 'ch-pvp' : 'ch-pvm';
+  const goldHtml = isGold ? '<span class="ch-gold-tag">GOLD</span>' : '';
+  return `<span class="boss-ch-pill ${typeClass}">CH ${escapeHTML(ch)}${goldHtml}</span>`;
+}
+
 function switchTab(viewId) {
   const protectedViews = ['bossView', 'eventsView'];
   const isLoggedIn = (auth && auth.currentUser) || localStorage.getItem("mu_logged_in") === "true";
@@ -68,6 +77,138 @@ function switchTab(viewId) {
 }
 
 window.switchTab = switchTab;
+
+const legalDocuments = {
+  regulamin: `
+    <h1 id="legalModalTitle">Regulamin Serwisu M4SS1V Tools</h1>
+    <p class="legal-updated">Ostatnia aktualizacja: 2026 rok</p>
+
+    <h2>1. Postanowienia ogólne</h2>
+    <p>Niniejszy regulamin określa zasady korzystania z serwisu internetowego M4SS1V Tools, dostępnego pod adresem strony głównej. Serwis ma charakter hobbystyczny, pomocniczy i został stworzony przez graczy dla społeczności gry MU Online.</p>
+
+    <h2>2. Charakter hobbystyczny i prawa autorskie</h2>
+    <p>Wszystkie znaki towarowe, logotypy, nazwy postaci oraz materiały związane z grą MU Online są wyłączną własnością firmy <strong>Webzen Inc.</strong> Serwis M4SS1V Tools jest niezależnym projektem niekomercyjnym i nie jest w żaden sposób oficjalnie powiązany, sponsorowany ani popierany przez Webzen Inc.</p>
+
+    <h2>3. Zasady korzystania z narzędzi</h2>
+    <p>Korzystanie z narzędzi dostępnych w serwisie (takich jak kalkulatory EXP, timery bossów, harmonogramy eventów czy progi prędkości ataku) jest całkowicie darmowe. Użytkownik zobowiązuje się do korzystania z serwisu w sposób zgodny z prawem, dobrymi obyczajami oraz niniejszym regulaminem.</p>
+
+    <h2>4. Ograniczenie odpowiedzialności</h2>
+    <p>Autor serwisu nie ponosi odpowiedzialności za jakiekolwiek ewentualne straty w grze, błędne obliczenia wynikające z aktualizacji po stronie twórców gry, przerwy w działaniu serwisu czy problemy techniczne niezależne od administratora.</p>
+
+    <h2>5. Postanowienia końcowe</h2>
+    <p>Wszelkie pytania, sugestie lub zgłoszenia dotyczące działania serwisu można kierować drogą elektroniczną na adres e-mail: <strong style="color: #00b37e;">gwgpolska@gmail.com</strong> lub za pośrednictwem dostępnych kanałów społecznościowych powiązanych z projektem M4SS1V.</p>
+  `,
+  polityka: `
+    <h1 id="legalModalTitle">Polityka Prywatności i Plików Cookies</h1>
+    <p class="legal-updated">Ostatnia aktualizacja: 2026 rok</p>
+
+    <h2>1. Informacje ogólne i Administrator danych</h2>
+    <p>Niniejsza Polityka Prywatności określa zasady przetwarzania danych osobowych oraz wykorzystywania plików cookies i pamięci lokalnej w serwisie <strong>M4SS1V Tools</strong>.</p>
+    <p>Administratorem danych serwisu jest twórca projektu M4SS1V Tools. Wszelkie pytania, wątpliwości oraz wnioski dotyczące przetwarzania danych osobowych można kierować bezpośrednio na adres e-mail: <strong style="color: #00b37e;">gwgpolska@gmail.com</strong>.</p>
+
+    <h2>2. Zakres zbieranych danych (Logowanie Google / Firebase)</h2>
+    <p>Podczas logowania do serwisu za pośrednictwem konta Google (usługa Firebase Authentication / Google Cloud) zbierane i przetwarzane są następujące dane:</p>
+    <ul>
+      <li><strong>Adres e-mail</strong> powiązany z kontem Google.</li>
+      <li><strong>Publiczna nazwa wyświetlana</strong> (nick / imię podane w profilu Google).</li>
+      <li><strong>Unikalny identyfikator konta (UID)</strong> generowany automatycznie przez Firebase.</li>
+      <li><strong>Statusy zgód</strong> (potwierdzenie akceptacji Regulaminu oraz ewentualnej dobrowolnej zgody marketingowej).</li>
+      <li><strong>Data i godzina ostatniego logowania</strong>.</li>
+    </ul>
+    <p>Serwis nie przetwarza haseł użytkowników (uwierzytelnianie odbywa się w całości po bezpiecznej stronie firmy Google).</p>
+
+    <h2>3. Cel przetwarzania danych</h2>
+    <p>Dane użytkowników przetwarzane są w następujących celach:</p>
+    <ul>
+      <li><strong>Uwierzytelnienie i autoryzacja</strong> – zapewnienie bezpiecznego dostępu do zastrzeżonych funkcji serwisu (m.in. Boss Timer, terminarz eventów).</li>
+      <li><strong>Komunikacja i aktualizacje</strong> – przesyłanie informacji o nowych narzędziach i aktualizacjach w M4SS1V Tools (wyłącznie w przypadku zaznaczenia dobrowolnej zgody marketingowej).</li>
+      <li><strong>Zapewnienie bezpieczeństwa i stabilności serwisu</strong>.</li>
+    </ul>
+
+    <h2>4. Pliki Cookies i Pamięć Lokalna (LocalStorage)</h2>
+    <p>Serwis wykorzystuje mechanizm <strong>LocalStorage</strong> przeglądarki oraz pliki cookies w celu:</p>
+    <ul>
+      <li>Utrzymania aktywnej sesji zalogowanego użytkownika.</li>
+      <li>Zapamiętania faktu zaakceptowania regulaminu oraz banera cookies.</li>
+      <li>Lokalnego przechowywania konfiguracji narzędzi (m.in. dodanych respawnów bossów, aktywnych własnych timerów gracza, wybranych filtrów). Dane te zapisywane są bezpośrednio na urządzeniu użytkownika.</li>
+    </ul>
+    <p>Użytkownik może w każdej chwili wyczyścić pamięć podręczną lub zablokować pliki cookies w ustawieniach swojej przeglądarki internetowej.</p>
+
+    <h2>5. Narzędzia analityczne (Google Analytics)</h2>
+    <p>Serwis korzysta z Google Analytics (tag: <code>G-H68M65N7FL</code>) w celu gromadzenia zanonimizowanych danych statystycznych o ruchu na stronie (np. liczba odwiedzin, typ urządzenia, popularność poszczególnych zakładek). Dane te służą wyłącznie do rozwoju serwisu i optymalizacji działania narzędzi pod kątem graczy.</p>
+
+    <h2>6. Prawa Użytkownika (RODO)</h2>
+    <p>Każdemu użytkownikowi przysługują prawa wynikające z Ogólnego Rozporządzenia o Ochronie Danych (RODO):</p>
+    <ul>
+      <li><strong>Prawo wglądu</strong> do swoich danych osobowych przechowywanych w serwisie.</li>
+      <li><strong>Prawo do sprostowania</strong> lub zaktualizowania swoich danych.</li>
+      <li><strong>Prawo do usunięcia danych („prawo do bycia zapomnianym”)</strong> – w celu całkowitego i bezpowrotnego usunięcia swojego konta oraz danych z bazy Firestore wystarczy przesłać krótką wiadomość z powiązanego adresu e-mail na: <strong style="color: #00b37e;">gwgpolska@gmail.com</strong>.</li>
+      <li><strong>Prawo do wycofania zgody marketingowej</strong> w dowolnym momencie.</li>
+    </ul>
+
+    <h2>7. Bezpieczeństwo i udostępnianie danych</h2>
+    <p>Dane użytkowników są przechowywane w bezpiecznej infrastrukturze chmurowej <strong>Google Firebase Firestore</strong> z wdrożonymi regułami autoryzacji (dostęp wyłącznie dla zweryfikowanego właściciela rekordu). Dane nie są sprzedawane, wypożyczane ani przekazywane podmiotom trzecim w celach handlowych.</p>
+  `
+};
+
+let legalModalPushedHistory = false;
+
+function hideLegalModalDom() {
+  const modal = document.getElementById('legalModal');
+  if (!modal) return;
+  modal.classList.add('hidden');
+  document.body.style.overflow = '';
+}
+
+function openLegalModal(docKey, e) {
+  if (e) {
+    e.preventDefault();
+    e.stopPropagation();
+  }
+  const modal = document.getElementById('legalModal');
+  const contentEl = document.getElementById('legalModalContent');
+  if (!modal || !contentEl || !legalDocuments[docKey]) return;
+
+  contentEl.innerHTML = legalDocuments[docKey];
+  contentEl.scrollTop = 0;
+  modal.classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+
+  if (!legalModalPushedHistory) {
+    try {
+      history.pushState({ legalModal: docKey }, '');
+      legalModalPushedHistory = true;
+    } catch (_) {}
+  }
+}
+
+function closeLegalModal() {
+  const modal = document.getElementById('legalModal');
+  if (!modal || modal.classList.contains('hidden')) return;
+
+  if (legalModalPushedHistory) {
+    legalModalPushedHistory = false;
+    try {
+      history.back();
+    } catch (_) {}
+  }
+  hideLegalModalDom();
+}
+
+window.addEventListener('popstate', () => {
+  legalModalPushedHistory = false;
+  hideLegalModalDom();
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    closeLegalModal();
+  }
+});
+
+window.openLegalModal = openLegalModal;
+window.closeLegalModal = closeLegalModal;
+
 
 // ==========================================
 // 2. BAZA DANYCH SPEED GAPS
@@ -915,12 +1056,32 @@ document.addEventListener('DOMContentLoaded', () => {
     bossTimeEl.value = '';
   });
 
+  document.getElementById('bossTimeInput')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      document.getElementById('addBossBtn')?.click();
+    }
+  });
+
   function renderBossTable() {
     bossData.sort((a, b) => new Date(a.targetTime) - new Date(b.targetTime));
+
+    const countEl = document.getElementById('bossActiveCount');
+    if (countEl) {
+      countEl.textContent = `Aktywne: ${bossData.length}`;
+    }
 
     const tbody = document.getElementById('bossTableBody');
     if (!tbody) return;
     tbody.innerHTML = '';
+
+    if (bossData.length === 0) {
+      const emptyTr = document.createElement('tr');
+      emptyTr.innerHTML = `<td colspan="6" class="boss-empty-cell">💀 Brak zaplanowanych bossów — wybierz bossa, kanał i wpisz czas powyżej.</td>`;
+      tbody.appendChild(emptyTr);
+      updateSelectAllMasterCheckbox();
+      return;
+    }
 
     const now = new Date();
 
@@ -930,7 +1091,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
       let remainsText = '';
       let statusClass = '';
-      let rowStatusClass = ''; 
+      let rowStatusClass = '';
+      let pillClass = 'time-normal';
 
       const soundToggle = document.getElementById('bossSoundToggle');
       const isSoundEnabled = !soundToggle || soundToggle.checked;
@@ -942,15 +1104,17 @@ document.addEventListener('DOMContentLoaded', () => {
         remainsText = `${Math.floor(secs)} sek!`;
         statusClass = 'status-warning';
         rowStatusClass = 'boss-warning';
+        pillClass = 'time-warning';
 
         if (!playedWarning.has(item.id)) {
           if (isSoundEnabled) playSound('warning');
           playedWarning.add(item.id);
         }
       } else {
-        remainsText = '!!! READY !!!';
+        remainsText = 'READY!';
         statusClass = 'status-ready';
         rowStatusClass = 'boss-ready';
+        pillClass = 'time-ready';
 
         if (!playedReady.has(item.id)) {
           if (isSoundEnabled) playSound('ready');
@@ -969,8 +1133,8 @@ document.addEventListener('DOMContentLoaded', () => {
         <td>${index + 1}</td>
         <td>${formatHM(tObj)}</td>
         <td class="${statusClass}">${escapeHTML(item.boss)}</td>
-        <td class="${statusClass}">${escapeHTML(item.ch)}</td>
-        <td class="${statusClass}">${remainsText}</td>
+        <td class="${statusClass}">${renderChannelBadge(item.ch)}</td>
+        <td><span class="boss-time-pill ${pillClass}">${remainsText}</span></td>
       `;
 
       const checkbox = tr.querySelector('.boss-row-checkbox');
@@ -1388,6 +1552,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const now = new Date();
     const nowMs = now.getTime();
+    const isLoggedIn = (auth && auth.currentUser) || localStorage.getItem("mu_logged_in") === "true";
+
+    const eventIcons = {
+      bc: '🏰',
+      ds: '😈',
+      cc: '⚔️'
+    };
 
     let allUpcomingEvents = [];
     Object.keys(eventsData).forEach(key => {
@@ -1396,6 +1567,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const { entryDate, startDate } = getEventTimes(utcTime);
         const isOpen = now >= entryDate && now < startDate;
         allUpcomingEvents.push({
+          typeKey: key,
           name: ev.name,
           utcTime: utcTime,
           isOpen: isOpen,
@@ -1414,12 +1586,17 @@ document.addEventListener('DOMContentLoaded', () => {
     activeBosses.sort((a, b) => a.diff - b.diff);
     const top2Bosses = activeBosses.slice(0, 2);
 
+    const runningTimers = customTimers
+      .filter(t => t.isRunning && t.remainingSeconds > 0)
+      .sort((a, b) => a.remainingSeconds - b.remainingSeconds);
+    const top2Timers = runningTimers.slice(0, 2);
+
     let htmlContent = '';
-    
+
     if (top2Events.length > 0) {
-      htmlContent += `<div style="text-align: center; color: #c9c9c9; margin: 1px 0; font-size: 1.0rem; font-weight: bold;">Nadchodzące Eventy</div>`;
+      htmlContent += `<div class="home-live-section-label"><span>Nadchodzące Eventy</span></div>`;
     }
-    
+
     top2Events.forEach(item => {
       const totalSec = Math.floor(item.diffMs / 1000);
       const hrs = Math.floor(totalSec / 3600);
@@ -1428,24 +1605,33 @@ document.addEventListener('DOMContentLoaded', () => {
       const mStr = String(m).padStart(2, '0');
       const sStr = String(s).padStart(2, '0');
 
-      let timerHTML = `<div class="event-card-timer">${hrs > 0 ? `${hrs}h ${mStr}m${sStr}s` : `${mStr}m${sStr}s`}</div>`;
-      let cardClass = "event-card";
+      let timerHTML = `<div class="event-card-timer">${hrs > 0 ? `${hrs}h ${mStr}m ${sStr}s` : `${mStr}m ${sStr}s`}</div>`;
+      let cardClass = "event-card home-live-event";
+      if (isLoggedIn) cardClass += " home-live-clickable";
 
       if (item.isOpen) {
         cardClass += " open-now";
         timerHTML = `<div class="event-card-timer-box"><span class="open-label">OTWARTE!</span><span class="event-card-timer">${mStr}m ${sStr}s</span></div>`;
       }
 
+      const clickAttr = isLoggedIn ? `onclick="switchTab('eventsView')"` : '';
+      const icon = eventIcons[item.typeKey] || '📅';
+
       htmlContent += `
-        <div class="${cardClass}" style="margin: 0; width: 100%;">
-          <div class="event-card-name">${item.name}</div>
+        <div class="${cardClass}" ${clickAttr}>
+          <div class="event-card-name">
+            <span class="home-live-name-row">
+              <span class="home-live-icon">${icon}</span>
+              <span>${item.name}</span>
+            </span>
+          </div>
           ${timerHTML}
           <div class="event-card-localtime">Wejście: <strong>${getLocalEntryTimeStr(item.utcTime)}</strong></div>
         </div>
       `;
     });
 
-    htmlContent += `<div style="text-align: center; color: #c9c9c9; margin: 15px 0 1px 0; font-size: 1.0rem; font-weight: bold;">Nadchodzący Boss</div>`;
+    htmlContent += `<div class="home-live-section-label"><span>Nadchodzące Bossy</span></div>`;
 
     if (top2Bosses.length > 0) {
       top2Bosses.forEach(boss => {
@@ -1454,7 +1640,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const m = Math.floor((totalSec % 3600) / 60);
         const s = Math.floor(totalSec % 60);
 
-        let statusClass = "event-card";
+        let statusClass = "event-card home-live-boss";
+        if (isLoggedIn) statusClass += " home-live-clickable";
         let timerDisplay = hrs > 0 ? `${hrs}h ${m}m ${s}s` : `${m}m ${String(s).padStart(2, '0')}s`;
 
         if (totalSec <= 120 && totalSec > 0) {
@@ -1465,26 +1652,88 @@ document.addEventListener('DOMContentLoaded', () => {
           timerDisplay = "!!! READY !!!";
         }
 
+        const clickAttr = isLoggedIn ? `onclick="switchTab('bossView')"` : '';
+
         htmlContent += `
-          <div class="${statusClass}" style="margin: 0; width: 100%;">
-            <div class="event-card-name" style="color: #ffffff;">${escapeHTML(boss.boss)} (CH ${escapeHTML(boss.ch)})</div>
-            <div class="event-card-timer" style="font-size: 1.0rem;">${timerDisplay}</div>
+          <div class="${statusClass}" ${clickAttr}>
+            <div class="event-card-name">
+              <span class="home-live-boss-row">
+                <span class="home-live-icon">💀</span>
+                <span class="home-live-boss-stack">
+                  <span class="home-live-boss-name">${escapeHTML(boss.boss)}</span>
+                  ${renderChannelBadge(boss.ch)}
+                </span>
+              </span>
+            </div>
+            <div class="event-card-timer">${timerDisplay}</div>
             <div class="event-card-localtime">Resp: <strong>${formatHM(new Date(boss.targetTime))}</strong></div>
           </div>
         `;
       });
     } else {
-      const isLoggedIn = localStorage.getItem("mu_logged_in") === "true";
       htmlContent += `
-        <div class="event-card" style="margin: 0; width: 100%; justify-content: center; text-align: center; cursor: ${isLoggedIn ? 'pointer' : 'default'};" ${isLoggedIn ? "onclick=\"switchTab('bossView')\"" : ""}>
-          <div style="color: #8a8d93; font-size: 0.9rem;">
-            ${isLoggedIn ? "🔓" : "🔒"} Brak aktywnych respów. <span style="color: #00b37e; font-weight: bold;">${isLoggedIn ? "Dodaj respawn &rarr;" : "Zaloguj się powyżej"}</span>
+        <div class="event-card home-live-boss home-live-empty ${isLoggedIn ? 'home-live-clickable' : ''}" ${isLoggedIn ? "onclick=\"switchTab('bossView')\"" : ""}>
+          <div>
+            ${isLoggedIn ? "🔓" : "🔒"} Brak aktywnych respów. <span class="home-live-empty-cta">${isLoggedIn ? "Dodaj respawn &rarr;" : "Zaloguj się powyżej"}</span>
           </div>
         </div>
       `;
     }
 
+    if (top2Timers.length > 0) {
+      htmlContent += `<div class="home-live-section-label"><span>Moje Aktywne Timery</span></div>`;
+      top2Timers.forEach(timer => {
+        const hrs = Math.floor(timer.remainingSeconds / 3600);
+        const m = String(Math.floor((timer.remainingSeconds % 3600) / 60)).padStart(2, '0');
+        const s = String(timer.remainingSeconds % 60).padStart(2, '0');
+        const timeStr = hrs > 0 ? `${hrs}h ${m}m ${s}s` : `${m}m ${s}s`;
+
+        htmlContent += `
+          <div class="event-card home-live-timer home-live-clickable" onclick="switchTab('timerView')">
+            <div class="event-card-name">
+              <span class="home-live-name-row">
+                <span class="home-live-icon">⏱️</span>
+                <span>${escapeHTML(timer.label)}</span>
+              </span>
+            </div>
+            <div class="event-card-timer" style="color: #00e69d;">${timeStr}</div>
+            <div class="event-card-localtime">Timer: <strong>Aktywny</strong></div>
+          </div>
+        `;
+      });
+    }
+
     gridContainer.innerHTML = htmlContent;
+
+    const timerBadge = document.getElementById('homeTimerBadge');
+    if (timerBadge) {
+      if (runningTimers.length > 0) {
+        timerBadge.textContent = `AKTYWNE: ${runningTimers.length}`;
+        timerBadge.classList.add('badge-active');
+      } else {
+        timerBadge.textContent = 'AUTOZAPIS';
+        timerBadge.classList.remove('badge-active');
+      }
+    }
+
+    const bossBadge = document.getElementById('homeBossBadge');
+    if (bossBadge) {
+      if (!isLoggedIn) {
+        bossBadge.textContent = '🔒 LOGOWANIE';
+        bossBadge.classList.remove('badge-active');
+      } else if (activeBosses.length > 0) {
+        bossBadge.textContent = `AKTYWNE: ${activeBosses.length}`;
+        bossBadge.classList.add('badge-active');
+      } else {
+        bossBadge.textContent = 'RESPAWNY';
+        bossBadge.classList.remove('badge-active');
+      }
+    }
+
+    const eventsBadge = document.getElementById('homeEventsBadge');
+    if (eventsBadge) {
+      eventsBadge.textContent = isLoggedIn ? 'UTC → LOKALNY' : '🔒 LOGOWANIE';
+    }
   }
 
   setInterval(updateHomeQuickWidgets, 1000);

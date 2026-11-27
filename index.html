@@ -40,7 +40,7 @@
   <div id="consentContainer" style="margin: 15px 0; text-align: left; font-family: sans-serif; font-size: 0.8rem; color: #c9c9c9;">
     <label style="display: flex; align-items: flex-start; gap: 8px; margin-bottom: 10px; cursor: pointer;">
       <input type="checkbox" id="acceptTerms" required style="margin-top: 3px; accent-color: #00b37e; cursor: pointer;">
-      <span>Oświadczam, że zapoznałem się z <a href="regulamin.html" target="_blank" style="color: #00b37e; text-decoration: underline;">Regulaminem</a> i akceptuję jego postanowienia. <span style="color: #f75a68;">*</span></span>
+      <span>Oświadczam, że zapoznałem się z <a href="regulamin.html" onclick="openLegalModal('regulamin', event)" style="color: #00b37e; text-decoration: underline;">Regulaminem</a> i akceptuję jego postanowienia. <span style="color: #f75a68;">*</span></span>
     </label>
     <label style="display: flex; align-items: flex-start; gap: 8px; cursor: pointer;">
       <input type="checkbox" id="acceptMarketing" style="margin-top: 3px; accent-color: #00b37e; cursor: pointer;">
@@ -76,44 +76,81 @@
 
   <!-- KARTA HOME -->
   <div id="homeView" class="calculator-card">
-    <div style="display: flex; justify-content: space-between; align-items: center; font-size: 1.1rem; font-weight: bold; color: #ffffff; margin-bottom: 10px; border-bottom: 1px solid #333; padding-bottom: 5px;">
-      <span>Mu Online Global</span>
-      <span class="live-badge" style="background-color: #d63031; color: white; padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: bold; display: inline-flex; align-items: center; gap: 4px;">
-        <span style="width: 6px; height: 6px; background-color: white; border-radius: 50%; display: inline-block;"></span> LIVE
+    <div class="home-live-header">
+      <div class="home-live-title-wrap">
+        <span class="home-live-title">Mu Online Global</span>
+        <span class="home-live-subtitle">Centrum podglądu na żywo</span>
+      </div>
+      <span class="live-badge home-live-badge">
+        <span class="live-dot"></span> LIVE
       </span>
     </div>
-    <div id="homeQuickGrid" class="upcoming-events-grid" style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 25px;">
-        <div style="color: #aaa; text-align: center; padding: 10px;">Ładowanie podglądu...</div>
+
+    <div id="homeQuickGrid" class="upcoming-events-grid home-quick-grid">
+      <div class="home-loading-msg">Ładowanie podglądu...</div>
     </div>
+
     <div class="home-hero">
+      <span class="home-hero-label">NARZĘDZIA PANELU</span>
       <h2>Witaj w M4SS1V Tools!</h2>
       <p>Zestaw pomocniczych narzędzi dla graczy MU Online, stworzony z myślą o precyzji i wygodzie podczas rozgrywki.</p>
     </div>
+
     <div class="home-grid">
-        <div class="home-card" onclick="switchTab('calcView')">
-          <div class="home-card-icon">⚡</div>
-          <h3>Kalkulator EXP</h3>
-          <p>Przelicz czas potrzebny do wbicia docelowego poziomu na podstawie aktualnego EXP/sek.</p>
-          <span class="home-card-btn">Otwórz narzędzie &rarr;</span>
+      <div class="home-card home-card-featured" onclick="switchTab('calcView')">
+        <div class="home-card-top">
+          <div class="home-card-icon-box">⚡</div>
+          <span class="home-card-badge badge-new">2w1 • NOWOŚĆ</span>
         </div>
-        <div id="homeBossCard" class="home-card" onclick="switchTab('bossView')">
-          <div class="home-card-icon">⏰</div>
-          <h3>Boss Timer</h3>
-          <p>Śledź czasy respawnu bossów z powiadomieniami dźwiękowymi dopasowanymi do Twojego czasu.</p>
-          <span class="home-card-btn">Otwórz narzędzie &rarr;</span>
+        <h3>Exp Calc &amp; Boosts</h3>
+        <p>Oblicz czas do wbicia docelowego poziomu (1–1700) oraz zasymuluj przyrost EXP z aktywnymi boostami ze spotu.</p>
+        <div class="home-card-tags">
+          <span>Kalkulator LVL</span>
+          <span>Symulator Boostów</span>
+          <span>Party &amp; Seale</span>
         </div>
-        <div class="home-card" onclick="switchTab('speedView')">
-          <div class="home-card-icon">🗡️</div>
-          <h3>Speed Gaps</h3>
-          <p>Sprawdź progi prędkości ataku (Attack Speed) i uniknij zbugowanych animacji czarów.</p>
-          <span class="home-card-btn">Otwórz narzędzie &rarr;</span>
+        <span class="home-card-btn">Otwórz narzędzie &rarr;</span>
+      </div>
+
+      <div class="home-card" onclick="switchTab('timerView')">
+        <div class="home-card-top">
+          <div class="home-card-icon-box">⏱️</div>
+          <span id="homeTimerBadge" class="home-card-badge">AUTOZAPIS</span>
         </div>
-        <div id="homeEventsCard" class="home-card" onclick="switchTab('eventsView')">
-          <div class="home-card-icon">📅</div>
-          <h3>Events</h3>
-          <p>Śledź nadchodzące eventy w MU Online Global, sprawdź godziny wejść i wymagane poziomy.</p>
-          <span class="home-card-btn">Otwórz narzędzie &rarr;</span>
+        <h3>Wielokrotny Timer</h3>
+        <p>Odliczaj potki, spoty i buffy z zapisem w pamięci i alarmem dźwiękowym.</p>
+        <span class="home-card-btn">Otwórz narzędzie &rarr;</span>
+      </div>
+
+      <div class="home-card" onclick="switchTab('speedView')">
+        <div class="home-card-top">
+          <div class="home-card-icon-box">🗡️</div>
+          <span class="home-card-badge">16 KLAS</span>
         </div>
+        <h3>Speed Gaps</h3>
+        <p>Sprawdź progi Attack Speed dla klas MU Online i uniknij zbugowanych animacji.</p>
+        <span class="home-card-btn">Otwórz narzędzie &rarr;</span>
+      </div>
+
+      <div id="homeBossCard" class="home-card" onclick="switchTab('bossView')">
+        <div class="home-card-top">
+          <div class="home-card-icon-box">💀</div>
+          <span id="homeBossBadge" class="home-card-badge">RESPAWNY</span>
+        </div>
+        <h3>Boss Timer</h3>
+        <p>Śledź czasy respawnu bossów na kanałach CH z alertami dźwiękowymi.</p>
+        <span class="home-card-btn">Otwórz narzędzie &rarr;</span>
+      </div>
+
+      <div id="homeEventsCard" class="home-card" onclick="switchTab('eventsView')">
+        <div class="home-card-top">
+          <div class="home-card-icon-box">📅</div>
+          <span id="homeEventsBadge" class="home-card-badge">UTC &rarr; LOKALNY</span>
+        </div>
+        <h3>Events</h3>
+        <p>Godziny wejść BC, DS i CC przeliczane na czas lokalny + alert 5 min przed.</p>
+        <span class="home-card-btn">Otwórz narzędzie &rarr;</span>
+      </div>
     </div>
   </div>
 
@@ -277,17 +314,23 @@
           </div>
 
           <div>
-            <span style="color: #10b981; font-size: 0.75rem; font-weight: bold; text-transform: uppercase;">Pierścienie & Pety</span>
+            <span style="color: #10b981; font-size: 0.75rem; font-weight: bold; text-transform: uppercase;">Pierścienie (Rings)</span>
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin-top: 6px;">
               <label style="font-size: 0.85rem; color: #d4d4d8; cursor: pointer;"><input type="checkbox" class="boost-chk ring-exclusive" data-ring-type="pink_brown" value="50"> Pink Panda Ring (+50%)</label>
               <label style="font-size: 0.85rem; color: #d4d4d8; cursor: pointer;"><input type="checkbox" class="boost-chk ring-exclusive" data-ring-type="pink_brown" value="50"> Brown Panda Ring (+50%)</label>
               <label style="font-size: 0.85rem; color: #d4d4d8; cursor: pointer;"><input type="checkbox" class="boost-chk ring-exclusive" data-ring-type="panda" value="50"> Panda Ring (+50%)</label>
               <label style="font-size: 0.85rem; color: #d4d4d8; cursor: pointer;"><input type="checkbox" class="boost-chk ring-exclusive" data-ring-type="skeleton" value="50"> Skeleton Ring (+50%)</label>
+            </div>
+          </div>
+
+          <div>
+            <span style="color: #10b981; font-size: 0.75rem; font-weight: bold; text-transform: uppercase;">Pety (Zwierzaki)</span>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin-top: 6px;">
               <label style="font-size: 0.85rem; color: #d4d4d8; cursor: pointer;"><input type="checkbox" class="boost-chk pet-exclusive" data-pet-type="panda" value="50"> Pet Panda (+50%)</label>
               <label style="font-size: 0.85rem; color: #d4d4d8; cursor: pointer;"><input type="checkbox" class="boost-chk pet-exclusive" data-pet-type="skeleton" value="30"> Pet Skeleton (+30%)</label>
             </div>
             <div style="margin-top: 10px; padding: 8px 12px; background: #18181b; border-radius: 6px; border: 1px solid #3f3f46; display: flex; align-items: center; justify-content: space-between; font-size: 0.85rem; color: #f59e0b;">
-              <span>Pet, Transformation Ring Set:</span>
+              <span>Bonus za Set (Pet + Ring Combo):</span>
               <strong id="autoComboDisplay" style="font-size: 1rem;">+0%</strong>
             </div>
           </div>
@@ -382,14 +425,19 @@
   <!-- WIDOK: BOSS TIMER -->
   <div id="bossView" class="calculator-card hidden">
     <h2>MU ONLINE - BOSS TIMER</h2>
-    <div class="boss-sound-toggle" style="margin: 0 0 15px 0; display: flex; align-items: center; gap: 8px; font-size: 0.9rem; color: #aaa;">
-      <input type="checkbox" id="bossSoundToggle" checked style="cursor: pointer; accent-color: #f39c12;">
-      <label for="bossSoundToggle" style="cursor: pointer;">Dźwięki ostrzegawcze i gotowości dla bossów</label>
+
+    <div class="boss-top-bar">
+      <label for="bossSoundToggle" class="boss-sound-toggle">
+        <input type="checkbox" id="bossSoundToggle" checked>
+        <span>Alerty dźwiękowe</span>
+      </label>
+      <div class="boss-clock-box">
+        <span class="boss-clock-dot"></span>
+        <span class="clock-label">CZAS LOKALNY</span>
+        <span id="systemClock" class="clock-value">--:--:--</span>
+      </div>
     </div>
-    <div class="boss-clock-box">
-      <span class="clock-label">CZAS LOKALNY</span>
-      <div id="systemClock" class="clock-value">--:--:--</div>
-    </div>
+
     <div class="boss-control-panel">
       <div class="boss-form-grid">
         <div class="field-group">
@@ -409,8 +457,16 @@
         <div class="field-group">
           <label for="bossCh">Channel:</label>
           <select id="bossCh" class="modern-select">
-            <option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option>
-            <option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option>
+            <option value="1">CH 1 — Non-PvP (Gold)</option>
+            <option value="2">CH 2 — Non-PvP (Gold)</option>
+            <option value="3">CH 3 — Non-PvP (Gold)</option>
+            <option value="4">CH 4 — Non-PvP (Gold)</option>
+            <option value="5">CH 5 — PvP (Gold)</option>
+            <option value="6">CH 6 — Non-PvP</option>
+            <option value="7">CH 7 — Non-PvP</option>
+            <option value="8">CH 8 — Non-PvP</option>
+            <option value="9">CH 9 — PvP</option>
+            <option value="10">CH 10 — PvP</option>
           </select>
         </div>
       </div>
@@ -422,12 +478,18 @@
         <button id="addBossBtn" class="btn-primary">DODAJ DO LISTY</button>
       </div>
     </div>
-    <div class="table-container" style="margin-top: 20px;">
+
+    <div class="boss-list-header">
+      <span class="boss-list-title">Lista respawnów</span>
+      <span id="bossActiveCount" class="boss-count-pill">Aktywne: 0</span>
+    </div>
+
+    <div class="table-container boss-table-wrap">
       <table class="boss-table">
         <thead>
           <tr>
-            <th style="width: 40px; text-align: center;"><input type="checkbox" id="selectAllBosses" style="cursor: pointer;"></th>
-            <th>Lp.</th>
+            <th style="width: 38px; text-align: center;"><input type="checkbox" id="selectAllBosses" style="cursor: pointer;"></th>
+            <th style="width: 34px;">Lp.</th>
             <th>Godzina</th>
             <th>Nazwa Bossa</th>
             <th>CH</th>
@@ -437,7 +499,8 @@
         <tbody id="bossTableBody"></tbody>
       </table>
     </div>
-    <div class="button-row" style="margin-top: 20px;">
+
+    <div class="button-row" style="margin-top: 16px;">
       <button id="removeSelectedBtn" class="btn-secondary">USUŃ ZAZNACZONE</button>
       <button id="clearAllBossesBtn" class="btn-danger">WYCZYŚĆ CAŁĄ LISTĘ</button>
     </div>
@@ -483,9 +546,9 @@
   <footer class="site-footer">
     <div class="footer-content">
       <div class="footer-legal-links">
-        <a href="regulamin.html" target="_blank">Regulamin Serwisu</a>
+        <a href="regulamin.html" onclick="openLegalModal('regulamin', event)">Regulamin Serwisu</a>
         <span>•</span>
-        <a href="polityka.html" target="_blank">Polityka Prywatności</a>
+        <a href="polityka.html" onclick="openLegalModal('polityka', event)">Polityka Prywatności</a>
       </div>
       <p class="footer-disclaimer">
         MU Online jest zarejestrowanym znakiem towarowym firmy Webzen Inc. 
@@ -500,11 +563,25 @@
   <div id="cookieBanner" style="display: none; position: fixed; bottom: 0; left: 0; width: 100%; background: #121214; border-top: 1px solid #29292e; padding: 15px 20px; box-sizing: border-box; z-index: 9999; box-shadow: 0 -4px 16px rgba(0,0,0,0.5); font-family: 'Orbitron', sans-serif;">
     <div style="max-width: 1200px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;">
       <p style="color: #c9c9c9; font-size: 0.85rem; margin: 0; line-height: 1.4; font-family: sans-serif;">
-        🍪 Ta strona używa plików cookie oraz technologii Google Analytics w celu zapewnienia prawidłowego działania oraz analizy ruchu. Szczegóły znajdziesz w naszej <a href="polityka.html" target="_blank" style="color: #00b37e; text-decoration: underline;">Polityce Prywatności</a>. Korzystając z serwisu, wyrażasz na to zgodę.
+        🍪 Ta strona używa plików cookie oraz technologii Google Analytics w celu zapewnienia prawidłowego działania oraz analizy ruchu. Szczegóły znajdziesz w naszej <a href="polityka.html" onclick="openLegalModal('polityka', event)" style="color: #00b37e; text-decoration: underline;">Polityce Prywatności</a>. Korzystając z serwisu, wyrażasz na to zgodę.
       </p>
-      <button id="acceptCookiesBtn" style="background: #00b37e; color: #ffffff; border: none; padding: 8px 20px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 0.85rem;">
+      <button id="acceptCookiesBtn" class="btn-primary cookie-accept-btn">
         Rozumiem i akceptuję
       </button>
+    </div>
+  </div>
+
+  <!-- MODAL DOKUMENTÓW PRAWNYCH -->
+  <div id="legalModal" class="legal-modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="legalModalTitle" onclick="if (event.target === this) closeLegalModal()">
+    <div class="legal-modal-card">
+      <div class="legal-modal-topbar">
+        <button type="button" class="legal-back-btn" onclick="closeLegalModal()">&larr; Wróć do narzędzi</button>
+        <button type="button" class="legal-close-x" onclick="closeLegalModal()" aria-label="Zamknij">&times;</button>
+      </div>
+      <div id="legalModalContent" class="legal-modal-content"></div>
+      <div class="legal-modal-footer">
+        <button type="button" class="legal-back-btn" onclick="closeLegalModal()">&larr; Wróć do narzędzi</button>
+      </div>
     </div>
   </div>
 </body>

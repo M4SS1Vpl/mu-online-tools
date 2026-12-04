@@ -72,6 +72,11 @@
       <button id="tabBossBtn" class="tab-btn" onclick="switchTab('bossView')">Boss Timer</button>
       <button id="tabEventsBtn" class="tab-btn" onclick="switchTab('eventsView')">Events</button>
     </div>
+    <div class="tab-row">
+      <button id="tabFaqBtn" class="tab-btn" onclick="switchTab('faqView')">📖 Księga Zapytań</button>
+      <button id="tabSbBtn" class="tab-btn" onclick="switchTab('sbView')">SB Calc</button>
+      <button type="button" class="tab-btn tab-btn-soon" disabled aria-disabled="true">soon</button>
+    </div>
   </div>
 
   <!-- KARTA HOME -->
@@ -92,7 +97,7 @@
 
     <div class="home-hero">
       <span class="home-hero-label">NARZĘDZIA PANELU</span>
-      <h2>Witaj w M4SS1V Tools!</h2>
+      <h2>🏠 Witaj w M4SS1V Tools!</h2>
       <p>Zestaw pomocniczych narzędzi dla graczy MU Online, stworzony z myślą o precyzji i wygodzie podczas rozgrywki.</p>
     </div>
 
@@ -151,12 +156,35 @@
         <p>Godziny wejść BC, DS i CC przeliczane na czas lokalny + alert 5 min przed.</p>
         <span class="home-card-btn">Otwórz narzędzie &rarr;</span>
       </div>
+
+      <div id="homeFaqCard" class="home-card" onclick="switchTab('faqView')">
+        <div class="home-card-top">
+          <div class="home-card-icon-box">📖</div>
+          <span id="homeFaqBadge" class="home-card-badge">FAQ &bull; Q&amp;A</span>
+        </div>
+        <h3>Księga Zapytań</h3>
+        <p>Proste i przejrzyste odpowiedzi na najczęstsze pytania graczy MU Online — wszystko w jednym miejscu.</p>
+        <span class="home-card-btn">Otwórz księgę &rarr;</span>
+      </div>
+
+      <div id="homeSbCard" class="home-card" onclick="switchTab('sbView')">
+        <div class="home-card-top">
+          <div class="home-card-icon-box">🛡️</div>
+          <span class="home-card-badge">DW / SM / GM</span>
+        </div>
+        <h3>SB Calc</h3>
+        <p>Kalkulator Soul Barrier (cap 90%), absorpcji ze skrzydłami oraz brakujących punktów AGI / ENE.</p>
+        <span class="home-card-btn">Otwórz kalkulator &rarr;</span>
+      </div>
     </div>
   </div>
 
   <!-- WIDOK: TIMER -->
   <div id="timerView" class="calculator-card hidden">
-    <h2>Wielokrotny Timer</h2>
+    <div class="view-header">
+      <span class="home-hero-label">ODLICZANIE</span>
+      <h2>⏱️ Wielokrotny Timer</h2>
+    </div>
     <div class="timer-add-panel">
       <div class="field-group">
         <label for="customTimerLabel">Opis timera:</label>
@@ -173,11 +201,14 @@
 
   <!-- WIDOK: EVENTS -->
   <div id="eventsView" class="calculator-card hidden">
-    <h2>Harmonogram Eventów</h2>
-    <div class="event-sound-toggle" style="margin: 0 0 15px 0; display: flex; align-items: center; gap: 8px; font-size: 0.9rem; color: #aaa;">
-      <input type="checkbox" id="eventSoundToggle" checked style="cursor: pointer; accent-color: #f39c12;">
-      <label for="eventSoundToggle" style="cursor: pointer;">Dźwięk ostrzegawczy 5 min przed eventem</label>
+    <div class="view-header">
+      <span class="home-hero-label">HARMONOGRAM UTC</span>
+      <h2>📅 Harmonogram Eventów</h2>
     </div>
+    <label for="eventSoundToggle" class="boss-sound-toggle event-sound-pill">
+      <input type="checkbox" id="eventSoundToggle" checked>
+      <span>Dźwięk ostrzegawczy 5 min przed eventem</span>
+    </label>
     <div class="upcoming-events-section">
       <div style="display: flex; align-items: center; gap: 10px;">
         <h3 style="margin: 0;">Eventy Global Mu Online</h3>
@@ -215,141 +246,146 @@
 
   <!-- WIDOK: KALKULATOR EXP & BOOSTÓW -->
   <div id="calcView" class="calculator-card hidden">
-    <div style="margin-top: 5px; padding-top: 5px;">
-      <h2 style="color: #10b981; font-size: 1.3rem; margin-top: 0; margin-bottom: 5px; display: flex; align-items: center; gap: 8px;">
-        🎯 EXP Kalkulator (1 - 1700 Level)
-      </h2>
-      <p style="color: #a1a1aa; font-size: 0.85rem; margin-bottom: 20px;">
-       Policz czas potrzebny do wbicia docelowego poziomu na podstawie aktualnego EXP/sek. oraz aktualnego stanu paska EXP.
-      </p>
-      <div class="row">
-        <div class="field-group">
-          <label for="currentLvl">Aktualny Lvl:</label>
-          <input type="number" id="currentLvl" value="1" min="1">
+    <div class="calc-block-top">
+      <div class="view-header">
+        <span class="home-hero-label">KALKULATOR POZIOMU</span>
+        <h2>🎯 EXP Kalkulator (1 - 1700 Level)</h2>
+        <p class="view-subtitle">
+          Policz czas potrzebny do wbicia docelowego poziomu na podstawie aktualnego EXP/sek. oraz aktualnego stanu paska EXP.
+        </p>
+      </div>
+      <div class="calc-section-card">
+        <div class="row">
+          <div class="field-group">
+            <label for="currentLvl">Aktualny Lvl:</label>
+            <input type="number" id="currentLvl" class="modern-input" value="1" min="1">
+          </div>
+          <div class="field-group">
+            <label for="targetLvl">Docelowy Lvl:</label>
+            <input type="number" id="targetLvl" class="modern-input" value="400" min="1">
+          </div>
         </div>
         <div class="field-group">
-          <label for="targetLvl">Docelowy Lvl:</label>
-          <input type="number" id="targetLvl" value="400" min="1">
+          <label for="expPerSec">EXP na sekundę (EXP/s):</label>
+          <input type="number" id="expPerSec" class="modern-input" placeholder="np. 2500" min="1">
         </div>
-      </div>
-      <div class="field-group">
-        <label for="expPerSec">EXP na sekundę (EXP/s):</label>
-        <input type="number" id="expPerSec" placeholder="np. 2500" min="1">
-      </div>
-      <div class="field-group">
-        <label for="expBar">Bar (0 - 10):</label>
-        <input type="number" id="expBar" value="0" min="0" max="10" step="0.1" placeholder="np. 4.5">
-      </div>
-      <button id="calcBtn" class="btn-primary">Oblicz czas</button>
-      
-      <div id="results" class="results-panel">
-        <p><strong>Brakujący EXP na obecnym poziomie:</strong> <span id="currentLevelRemainingExp">-</span></p>
-        <p><strong>Łączny brakujący EXP do celu:</strong> <span id="expNeeded">-</span></p>
-        <p><strong>Czas do docelowego poziomu:</strong> <span id="timeToTarget" style="color: #ffab24; font-weight: bold;">-</span></p>
+        <div class="field-group">
+          <label for="expBar">Bar (0 - 10):</label>
+          <input type="number" id="expBar" class="modern-input" value="0" min="0" max="10" step="0.1" placeholder="np. 4.5">
+        </div>
+        <button id="calcBtn" class="btn-primary">Oblicz czas</button>
+
+        <div id="results" class="calc-results-wrap">
+          <div class="calc-time-hero">
+            <div class="calc-time-hero-label">⏳ Czas do docelowego poziomu</div>
+            <div id="timeToTarget" class="calc-time-hero-value">-</div>
+          </div>
+          <div class="results-panel calc-results-subpanel">
+            <p><strong>Brakujący EXP na obecnym poziomie:</strong> <span id="currentLevelRemainingExp">-</span></p>
+            <p><strong>Łączny brakujący EXP do celu:</strong> <span id="expNeeded">-</span></p>
+          </div>
+        </div>
       </div>
     </div>
 
-    <div style="margin-top: 35px; border-top: 2px solid #323238; padding-top: 25px;">
-      <h2 style="color: #10b981; font-size: 1.3rem; margin-top: 0; margin-bottom: 5px; display: flex; align-items: center; gap: 8px;">
-        ⚡ SYMULATOR BOOSTÓW
-      </h2>
-      <p style="color: #a1a1aa; font-size: 0.85rem; margin-bottom: 20px;">
-        Wybierz przedział poziomów postaci, zaznacz aktywne boosty, a na końcu podaj bazowy EXP/s ze spotu.
-      </p>
+    <div class="calc-divider-block">
+      <div class="view-header">
+        <span class="home-hero-label">SYMULACJA ZE SPOTU</span>
+        <h2>⚡ Symulator Boostów</h2>
+        <p class="view-subtitle">
+          Wybierz przedział poziomów postaci, zaznacz aktywne boosty, a na końcu podaj bazowy EXP/s ze spotu.
+        </p>
+      </div>
 
-      <div style="background: #09090b; padding: 15px; border-radius: 8px; margin-bottom: 20px; border: 1px solid #27272a;">
-        <label style="color: #10b981; font-size: 0.85rem; font-weight: bold; display: block; margin-bottom: 10px;">
-          PRZEDZIAŁ POZIOMU POSTACI:
-        </label>
-        <div style="display: flex; gap: 15px; flex-wrap: wrap; font-size: 0.85rem;">
-          <label style="cursor: pointer; display: flex; align-items: center; gap: 6px; background: #18181b; padding: 8px 12px; border-radius: 6px; border: 1px solid #3f3f46;">
-            <input type="radio" name="levelRange" value="1-400" checked style="accent-color: #10b981;">
+      <div class="calc-section-card">
+        <label class="calc-group-label">PRZEDZIAŁ POZIOMU POSTACI:</label>
+        <div class="calc-radio-group">
+          <label class="calc-radio-pill">
+            <input type="radio" name="levelRange" value="1-400" checked>
             <span><strong>1 – 400 lvl</strong></span>
           </label>
-          <label style="cursor: pointer; display: flex; align-items: center; gap: 6px; background: #18181b; padding: 8px 12px; border-radius: 6px; border: 1px solid #3f3f46;">
-            <input type="radio" name="levelRange" value="400-800" style="accent-color: #10b981;">
+          <label class="calc-radio-pill">
+            <input type="radio" name="levelRange" value="400-800">
             <span><strong>400 – 800 lvl</strong></span>
           </label>
-          <label style="cursor: pointer; display: flex; align-items: center; gap: 6px; background: #18181b; padding: 8px 12px; border-radius: 6px; border: 1px solid #3f3f46;">
-            <input type="radio" name="levelRange" value="800+" style="accent-color: #10b981;">
+          <label class="calc-radio-pill">
+            <input type="radio" name="levelRange" value="800+">
             <span><strong>800+ lvl</strong></span>
           </label>
         </div>
       </div>
 
       <!-- (A) ADDITIONAL EXP -->
-      <div style="background: #09090b; padding: 18px; border-radius: 8px; margin-bottom: 20px; border: 1px solid #27272a;">
-        <h3 style="color: #fff; font-size: 0.95rem; margin-top: 0; margin-bottom: 15px; border-bottom: 1px solid #27272a; padding-bottom: 8px;">
-          (A) Additional EXP (Suma bonusów)
-        </h3>
-        <div style="display: flex; flex-direction: column; gap: 16px;">
+      <div class="calc-section-card">
+        <h3 class="calc-section-title">(A) Additional EXP (Suma bonusów)</h3>
+        <div class="calc-groups-stack">
           <div>
-            <span style="color: #10b981; font-size: 0.75rem; font-weight: bold; text-transform: uppercase;">Seale / Pieczęcie</span>
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin-top: 6px;">
-              <label style="font-size: 0.85rem; color: #d4d4d8; cursor: pointer;"><input type="checkbox" class="boost-chk" value="50"> Blessing of Eunice (+50%)</label>
-              <label style="font-size: 0.85rem; color: #d4d4d8; cursor: pointer;"><input type="checkbox" class="boost-chk" value="50"> Seal of Healing (+50%)</label>
-              <label style="font-size: 0.85rem; color: #d4d4d8; cursor: pointer;"><input type="checkbox" class="boost-chk" value="100"> Seal of Wealth (+100%)</label>
-              <label style="font-size: 0.85rem; color: #d4d4d8; cursor: pointer;"><input type="checkbox" class="boost-chk ascension-seal-exclusive" value="50"> Seal of Ascension 1 (+50%)</label>
-              <label style="font-size: 0.85rem; color: #d4d4d8; cursor: pointer;"><input type="checkbox" class="boost-chk ascension-seal-exclusive" value="100"> Seal of Ascension 2 (+100%)</label>
-              <label style="font-size: 0.85rem; color: #d4d4d8; cursor: pointer;"><input type="checkbox" class="boost-chk ascension-seal-exclusive" value="200"> Seal of Ascension 3 (+200%)</label>
+            <span class="calc-group-label">Seale / Pieczęcie</span>
+            <div class="calc-boost-grid">
+              <label class="calc-boost-item"><input type="checkbox" class="boost-chk" value="50"> Blessing of Eunice (+50%)</label>
+              <label class="calc-boost-item"><input type="checkbox" class="boost-chk" value="50"> Seal of Healing (+50%)</label>
+              <label class="calc-boost-item"><input type="checkbox" class="boost-chk" value="100"> Seal of Wealth (+100%)</label>
+              <label class="calc-boost-item"><input type="checkbox" class="boost-chk ascension-seal-exclusive" value="50"> Seal of Ascension 1 (+50%)</label>
+              <label class="calc-boost-item"><input type="checkbox" class="boost-chk ascension-seal-exclusive" value="100"> Seal of Ascension 2 (+100%)</label>
+              <label class="calc-boost-item"><input type="checkbox" class="boost-chk ascension-seal-exclusive" value="200"> Seal of Ascension 3 (+200%)</label>
             </div>
           </div>
 
           <div>
-            <span style="color: #10b981; font-size: 0.75rem; font-weight: bold; text-transform: uppercase;">Talizmany</span>
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin-top: 6px;">
-              <label style="font-size: 0.85rem; color: #d4d4d8; cursor: pointer;"><input type="checkbox" class="boost-chk tali-exclusive" value="50"> Talisman of Ascension 1 (+50%)</label>
-              <label style="font-size: 0.85rem; color: #d4d4d8; cursor: pointer;"><input type="checkbox" class="boost-chk tali-exclusive" value="100"> Talisman of Ascension 2 (+100%)</label>
-              <label style="font-size: 0.85rem; color: #d4d4d8; cursor: pointer;"><input type="checkbox" class="boost-chk tali-exclusive" value="200"> Talisman of Ascension 3 (+200%)</label>
+            <span class="calc-group-label">Talizmany</span>
+            <div class="calc-boost-grid">
+              <label class="calc-boost-item"><input type="checkbox" class="boost-chk tali-exclusive" value="50"> Talisman of Ascension 1 (+50%)</label>
+              <label class="calc-boost-item"><input type="checkbox" class="boost-chk tali-exclusive" value="100"> Talisman of Ascension 2 (+100%)</label>
+              <label class="calc-boost-item"><input type="checkbox" class="boost-chk tali-exclusive" value="200"> Talisman of Ascension 3 (+200%)</label>
             </div>
           </div>
 
           <div>
-            <span style="color: #10b981; font-size: 0.75rem; font-weight: bold; text-transform: uppercase;">Blessingi / Błogosławieństwa</span>
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin-top: 6px;">
-              <label style="font-size: 0.85rem; color: #d4d4d8; cursor: pointer;"><input type="checkbox" class="boost-chk bol-exclusive" value="50"> Blessing of Light 1 (+50%)</label>
-              <label style="font-size: 0.85rem; color: #d4d4d8; cursor: pointer;"><input type="checkbox" class="boost-chk bol-exclusive" value="100"> Blessing of Light 2 (+100%)</label>
-              <label style="font-size: 0.85rem; color: #d4d4d8; cursor: pointer;"><input type="checkbox" class="boost-chk bol-exclusive" value="200"> Blessing of Light 3 (+200%)</label>
+            <span class="calc-group-label">Blessingi / Błogosławieństwa</span>
+            <div class="calc-boost-grid">
+              <label class="calc-boost-item"><input type="checkbox" class="boost-chk bol-exclusive" value="50"> Blessing of Light 1 (+50%)</label>
+              <label class="calc-boost-item"><input type="checkbox" class="boost-chk bol-exclusive" value="100"> Blessing of Light 2 (+100%)</label>
+              <label class="calc-boost-item"><input type="checkbox" class="boost-chk bol-exclusive" value="200"> Blessing of Light 3 (+200%)</label>
             </div>
           </div>
 
           <div>
-            <span style="color: #10b981; font-size: 0.75rem; font-weight: bold; text-transform: uppercase;">Pierścienie (Rings)</span>
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin-top: 6px;">
-              <label style="font-size: 0.85rem; color: #d4d4d8; cursor: pointer;"><input type="checkbox" class="boost-chk ring-exclusive" data-ring-type="pink_brown" value="50"> Pink Panda Ring (+50%)</label>
-              <label style="font-size: 0.85rem; color: #d4d4d8; cursor: pointer;"><input type="checkbox" class="boost-chk ring-exclusive" data-ring-type="pink_brown" value="50"> Brown Panda Ring (+50%)</label>
-              <label style="font-size: 0.85rem; color: #d4d4d8; cursor: pointer;"><input type="checkbox" class="boost-chk ring-exclusive" data-ring-type="panda" value="50"> Panda Ring (+50%)</label>
-              <label style="font-size: 0.85rem; color: #d4d4d8; cursor: pointer;"><input type="checkbox" class="boost-chk ring-exclusive" data-ring-type="skeleton" value="50"> Skeleton Ring (+50%)</label>
+            <span class="calc-group-label">Pierścienie (Rings)</span>
+            <div class="calc-boost-grid">
+              <label class="calc-boost-item"><input type="checkbox" class="boost-chk ring-exclusive" data-ring-type="pink_brown" value="50"> Pink Panda Ring (+50%)</label>
+              <label class="calc-boost-item"><input type="checkbox" class="boost-chk ring-exclusive" data-ring-type="pink_brown" value="50"> Brown Panda Ring (+50%)</label>
+              <label class="calc-boost-item"><input type="checkbox" class="boost-chk ring-exclusive" data-ring-type="panda" value="50"> Panda Ring (+50%)</label>
+              <label class="calc-boost-item"><input type="checkbox" class="boost-chk ring-exclusive" data-ring-type="skeleton" value="50"> Skeleton Ring (+50%)</label>
             </div>
           </div>
 
           <div>
-            <span style="color: #10b981; font-size: 0.75rem; font-weight: bold; text-transform: uppercase;">Pety (Zwierzaki)</span>
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin-top: 6px;">
-              <label style="font-size: 0.85rem; color: #d4d4d8; cursor: pointer;"><input type="checkbox" class="boost-chk pet-exclusive" data-pet-type="panda" value="50"> Pet Panda (+50%)</label>
-              <label style="font-size: 0.85rem; color: #d4d4d8; cursor: pointer;"><input type="checkbox" class="boost-chk pet-exclusive" data-pet-type="skeleton" value="30"> Pet Skeleton (+30%)</label>
+            <span class="calc-group-label">Pety (Zwierzaki)</span>
+            <div class="calc-boost-grid">
+              <label class="calc-boost-item"><input type="checkbox" class="boost-chk pet-exclusive" data-pet-type="panda" value="50"> Pet Panda (+50%)</label>
+              <label class="calc-boost-item"><input type="checkbox" class="boost-chk pet-exclusive" data-pet-type="skeleton" value="30"> Pet Skeleton (+30%)</label>
             </div>
-            <div style="margin-top: 10px; padding: 8px 12px; background: #18181b; border-radius: 6px; border: 1px solid #3f3f46; display: flex; align-items: center; justify-content: space-between; font-size: 0.85rem; color: #f59e0b;">
+            <div class="calc-combo-box">
               <span>Bonus za Set (Pet + Ring Combo):</span>
-              <strong id="autoComboDisplay" style="font-size: 1rem;">+0%</strong>
+              <strong id="autoComboDisplay">+0%</strong>
             </div>
           </div>
 
           <div>
-            <span style="color: #10b981; font-size: 0.75rem; font-weight: bold; text-transform: uppercase;">Wydarzenia & Nagrody Regionalne</span>
-            <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 6px;">
-              <label style="font-size: 0.85rem; color: #d4d4d8; cursor: pointer;">
+            <span class="calc-group-label">Wydarzenia &amp; Nagrody Regionalne</span>
+            <div class="calc-events-stack">
+              <label class="calc-boost-item">
                 <input type="checkbox" class="boost-chk" value="20"> Arca War Siege Rewards (+20%)
               </label>
-              <label style="font-size: 0.85rem; color: #d4d4d8; cursor: pointer;">
+              <label class="calc-boost-item">
                 <input type="checkbox" class="boost-chk" value="15"> Acheron Area Additional EXP (+15%)
               </label>
-              <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%;">
-                <label style="font-size: 0.85rem; color: #d4d4d8; cursor: pointer; display: flex; align-items: center; gap: 6px; white-space: nowrap;">
-                  <input type="checkbox" id="fereaPartyCheck" style="accent-color: #10b981; cursor: pointer;">
+              <div class="calc-ferea-row">
+                <label class="calc-boost-item calc-ferea-label">
+                  <input type="checkbox" id="fereaPartyCheck">
                   <span>Ferea region Party EXP buff</span>
                 </label>
-                <select id="fereaPartySelect" disabled style="background: #18181b; color: #fff; border: 1px solid #3f3f46; border-radius: 4px; padding: 2px 6px; font-size: 0.8rem; cursor: pointer; width: 75px; flex-shrink: 0;">
+                <select id="fereaPartySelect" disabled class="calc-ferea-select">
                   <option value="5">+5%</option>
                   <option value="10" selected>+10%</option>
                   <option value="15">+15%</option>
@@ -360,62 +396,60 @@
           </div>
         </div>
 
-        <div style="margin-top: 15px; padding-top: 10px; border-top: 1px dashed #3f3f46; font-size: 0.95rem; color: #a1a1aa; text-align: right;">
-          (A) Additional EXP: <strong id="sumGroupAText" style="color: #10b981; font-size: 1.15rem;">0%</strong>
+        <div class="calc-sum-footer">
+          (A) Additional EXP: <strong id="sumGroupAText" class="calc-sum-val-green">0%</strong>
         </div>
       </div>
 
       <!-- (B) EXP MULTIPLIER -->
-      <div style="background: #09090b; padding: 18px; border-radius: 8px; margin-bottom: 20px; border: 1px solid #27272a;">
-        <h3 style="color: #fff; font-size: 0.95rem; margin-top: 0; margin-bottom: 15px; border-bottom: 1px solid #27272a; padding-bottom: 8px;">
-          (B) EXP Multiplier (Mnożniki)
-        </h3>
-        <div style="display: flex; flex-direction: column; gap: 12px;">
-          <label style="font-size: 0.85rem; color: #d4d4d8; display: flex; align-items: center; gap: 8px; cursor: pointer;">
-            <input type="checkbox" id="boostEventCheck" value="1.3" class="multiplier-chk" style="accent-color: #10b981;"> 
+      <div class="calc-section-card">
+        <h3 class="calc-section-title">(B) EXP Multiplier (Mnożniki)</h3>
+        <div class="calc-mult-stack">
+          <label class="calc-boost-item">
+            <input type="checkbox" id="boostEventCheck" value="1.3" class="multiplier-chk">
             <span>EXP Event (x1.3)</span>
           </label>
-          <label style="font-size: 0.85rem; color: #d4d4d8; display: flex; align-items: center; gap: 8px; cursor: pointer;">
-            <input type="checkbox" id="boostSpeedServerCheck" value="2.0" class="multiplier-chk" style="accent-color: #10b981;"> 
+          <label class="calc-boost-item">
+            <input type="checkbox" id="boostSpeedServerCheck" value="2.0" class="multiplier-chk">
             <span>Speed Server (x2.0)</span>
           </label>
-          <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; color: #d4d4d8; background: #18181b; padding: 8px 12px; border-radius: 6px; border: 1px solid #3f3f46;">
+          <div class="calc-premium-box">
             <span>Premium EXP:</span>
-            <strong id="autoPremiumDisplay" style="color: #10b981; font-size: 1rem;">1.00X</strong>
+            <strong id="autoPremiumDisplay">1.00X</strong>
           </div>
         </div>
-        <div style="margin-top: 12px; padding-top: 10px; border-top: 1px dashed #3f3f46; font-size: 0.95rem; color: #a1a1aa; text-align: right;">
-          Łączny Mnożnik (B): <strong id="sumGroupBText" style="color: #38bdf8; font-size: 1.15rem;">1.00X</strong>
+        <div class="calc-sum-footer">
+          Łączny Mnożnik (B): <strong id="sumGroupBText" class="calc-sum-val-blue">1.00X</strong>
         </div>
       </div>
 
       <!-- (C) GOLD CHANNEL PASS -->
-      <div style="background: #09090b; padding: 18px; border-radius: 8px; margin-bottom: 20px; border: 1px solid #27272a;">
-        <h3 style="color: #fff; font-size: 0.95rem; margin-top: 0; margin-bottom: 10px;">(C) Gold Channel</h3>
-        <label style="font-size: 0.85rem; color: #d4d4d8; display: flex; align-items: center; gap: 8px; cursor: pointer;">
-          <input type="checkbox" id="boostGoldCheck" style="accent-color: #10b981;">
+      <div class="calc-section-card">
+        <h3 class="calc-section-title">(C) Gold Channel</h3>
+        <label class="calc-boost-item">
+          <input type="checkbox" id="boostGoldCheck">
           <span id="goldChannelLabelText">Gold Channel Pass Active</span>
         </label>
       </div>
 
       <!-- BAZOWY EXP/S -->
-      <div style="background: #09090b; padding: 18px; border-radius: 8px; margin-bottom: 20px; border: 1px solid #27272a;">
-        <label for="baseBoostExpInput" style="color: #10b981; font-size: 0.85rem; font-weight: bold; display: block; margin-bottom: 8px;">
+      <div class="calc-section-card">
+        <label for="baseBoostExpInput" class="calc-group-label calc-base-exp-label">
           BAZOWY EXP/S ZE SPOTU (100% CZYSTY EXP BEZ BUFFÓW):
         </label>
-        <input type="number" id="baseBoostExpInput" placeholder="np. 1000" class="modern-input" style="width: 100%; padding: 10px; background: #18181b; border: 1px solid #3f3f46; border-radius: 6px; color: #fff; font-size: 1rem;">
+        <input type="number" id="baseBoostExpInput" placeholder="np. 1000" class="modern-input">
       </div>
 
       <!-- WYNIK LOGIKI Z GRY -->
-      <div style="background: #09090b; padding: 20px; border-radius: 8px; text-align: center; border: 1px dashed #10b981;">
-        <div style="font-size: 0.85rem; color: #a1a1aa; margin-bottom: 6px;">Przelicznik gry:</div>
-        <div id="boostTotalPercentage" style="font-size: 1.35rem; font-weight: bold; color: #10b981;">
+      <div class="calc-summary-box">
+        <div class="calc-summary-caption">Przelicznik gry:</div>
+        <div id="boostTotalPercentage" class="calc-result-main">
           Gaining 100% EXP out of Base EXP
         </div>
-        <div style="margin-top: 15px; font-size: 0.85rem; color: #a1a1aa;">
+        <div class="calc-summary-caption calc-summary-caption-spaced">
           Przewidywany EXP na sekundę z boostami:
         </div>
-        <div id="boostResultSec" style="font-size: 1.6rem; font-weight: bold; color: #38bdf8; margin-top: 4px;">
+        <div id="boostResultSec" class="calc-result-sub">
           -
         </div>
       </div>
@@ -424,7 +458,10 @@
 
   <!-- WIDOK: BOSS TIMER -->
   <div id="bossView" class="calculator-card hidden">
-    <h2>MU ONLINE - BOSS TIMER</h2>
+    <div class="view-header">
+      <span class="home-hero-label">ŚLEDZENIE RESPAWNÓW</span>
+      <h2>💀 MU ONLINE - BOSS TIMER</h2>
+    </div>
 
     <div class="boss-top-bar">
       <label for="bossSoundToggle" class="boss-sound-toggle">
@@ -508,7 +545,10 @@
 
   <!-- WIDOK: SPEED GAPS -->
   <div id="speedView" class="calculator-card hidden">
-    <h2>MU ONLINE - SPEED GAPS (ATTACK SPEED)</h2>
+    <div class="view-header">
+      <span class="home-hero-label">PROGI ATTACK SPEED</span>
+      <h2>🗡️ MU ONLINE - SPEED GAPS</h2>
+    </div>
     <div class="class-selector">
       <label for="hero-class">Wybierz klasę postaci:</label>
       <select id="hero-class" onchange="updateSpeedGaps()">
@@ -539,6 +579,171 @@
         <div id="agi-ratio-container" class="agi-ratio-box-center"></div>
       </div>
       <div id="gap-info-content" class="skills-tables-wrapper"></div>
+    </div>
+  </div>
+
+  <!-- WIDOK: KSIĘGA ZAPYTAŃ -->
+  <div id="faqView" class="calculator-card hidden">
+    <div class="view-header">
+      <span class="home-hero-label">BAZA WIEDZY</span>
+      <h2>📖 Księga Zapytań</h2>
+      <p class="view-subtitle">Proste pytania i odpowiedzi dla graczy MU Online — wszystko przejrzyście w jednym miejscu.</p>
+    </div>
+
+    <!-- PANEL ADMINA KSIĘGI ZAPYTAŃ -->
+    <div id="faqAdminPanel" class="faq-admin-panel hidden">
+      <div class="faq-admin-header">
+        <span class="faq-admin-badge">TRYB ADMINISTRATORA</span>
+        <button type="button" id="faqToggleFormBtn" class="btn-secondary faq-toggle-form-btn">+ Dodaj wpis</button>
+      </div>
+
+      <form id="faqAdminForm" class="faq-admin-form hidden">
+        <input type="hidden" id="faqEditId" value="">
+        <div class="field-group">
+          <label for="faqQuestionInput">Pytanie:</label>
+          <input type="text" id="faqQuestionInput" class="modern-input" placeholder="np. Od jakiego poziomu można wejść na Blood Castle?" required maxlength="240">
+        </div>
+        <div class="field-group">
+          <label for="faqAnswerInput">Odpowiedź:</label>
+          <textarea id="faqAnswerInput" class="modern-textarea" rows="4" placeholder="Wpisz przejrzystą odpowiedź..." required maxlength="3000"></textarea>
+        </div>
+        <div class="faq-form-actions">
+          <button type="submit" id="faqSubmitBtn" class="btn-primary">Dodaj do Księgi</button>
+          <button type="button" id="faqCancelEditBtn" class="btn-secondary hidden">Anuluj</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="faq-toolbar">
+      <div class="faq-search-wrap">
+        <input type="text" id="faqSearchInput" class="modern-input faq-search-input" placeholder="🔍 Szukaj pytania lub słowa kluczowego...">
+      </div>
+      <span id="faqCountBadge" class="boss-count-pill">Wpisy: 0</span>
+    </div>
+
+    <div id="faqListContainer" class="faq-list">
+      <div class="faq-state-box">Ładowanie Księgi Zapytań...</div>
+    </div>
+  </div>
+
+  <!-- WIDOK: SB CALC (SOUL BARRIER CALCULATOR) -->
+  <div id="sbView" class="calculator-card hidden">
+    <div class="view-header">
+      <span class="home-hero-label">DW &bull; SM &bull; GRAND MASTER</span>
+      <h2>🛡️ Soul Barrier Calculator</h2>
+      <p class="view-subtitle">
+        Policz dokładną redukcję obrażeń Soul Barrier (cap 90%), łączną absorpcję z wingami oraz brakujące statystyki AGI / ENE.
+      </p>
+    </div>
+
+    <!-- STATYSTYKI POSTACI -->
+    <div class="calc-section-card">
+      <h3 class="calc-section-title">Statystyki postaci</h3>
+
+      <div class="row">
+        <div class="field-group">
+          <label for="sbBaseAgi">Agility (baza):</label>
+          <input type="number" id="sbBaseAgi" class="modern-input" min="0" step="1" placeholder="np. 3169">
+        </div>
+        <div class="field-group">
+          <label for="sbBonusAgi">Bonus Agility <span class="sb-label-hint">(drzewko, buffy, owoce)</span>:</label>
+          <input type="number" id="sbBonusAgi" class="modern-input" value="0" min="0" step="1" placeholder="0">
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="field-group">
+          <label for="sbBaseEne">Energy (baza):</label>
+          <input type="number" id="sbBaseEne" class="modern-input" min="0" step="1" placeholder="np. 471">
+        </div>
+        <div class="field-group">
+          <label for="sbBonusEne">Bonus Energy <span class="sb-label-hint">(drzewko, buffy, owoce)</span>:</label>
+          <input type="number" id="sbBonusEne" class="modern-input" value="0" min="0" step="1" placeholder="0">
+        </div>
+      </div>
+
+      <div class="sb-total-stats-row">
+        <span>Łączne Agility: <strong id="sbTotalAgiDisplay">0</strong></span>
+        <span>Łączne Energy: <strong id="sbTotalEneDisplay">0</strong></span>
+      </div>
+    </div>
+
+    <!-- SKILL, TARGET I WINGI -->
+    <div class="calc-section-card">
+      <h3 class="calc-section-title">Skill, Target &amp; Skrzydła</h3>
+
+      <div class="field-group">
+        <div class="sb-label-between">
+          <label for="sbSkillLevel">Soul Barrier Strengthener (0–20):</label>
+          <span id="sbSkillBonusPill" class="boss-count-pill">+0.00%</span>
+        </div>
+        <select id="sbSkillLevel" class="modern-select">
+          <option value="0">0 / 20 (0%)</option>
+        </select>
+      </div>
+
+      <div class="row sb-row-last">
+        <div class="field-group">
+          <label for="sbTargetPercent">Target SB % <span class="sb-label-hint">(max 90%)</span>:</label>
+          <input type="number" id="sbTargetPercent" class="modern-input" value="90" min="10" max="90" step="1">
+        </div>
+        <div class="field-group">
+          <label for="sbWingAbsorb">Skrzydła <span class="sb-label-hint">(% Wings Absorb)</span>:</label>
+          <input type="number" id="sbWingAbsorb" class="modern-input" min="0" max="100" step="0.1" placeholder="np. 65 (opcjonalnie)">
+        </div>
+      </div>
+      <span id="sbTargetCapWarning" class="sb-cap-warning hidden">Limit samego Soul Barrier wynosi 90% — zastosowano cap 90%.</span>
+    </div>
+
+    <!-- GŁÓWNE WYNIKI -->
+    <div class="calc-summary-box sb-results-hero">
+      <div class="sb-hero-grid">
+        <div class="sb-hero-col">
+          <div class="calc-summary-caption">Sam Soul Barrier (cap 90%):</div>
+          <div id="sbEffectiveDisplay" class="calc-result-main">10%</div>
+          <div id="sbCapStatusBadge" class="sb-status-pill sb-status-below">PONIŻEJ CAPU 90%</div>
+        </div>
+        <div class="sb-hero-col sb-hero-col-divider">
+          <div class="calc-summary-caption">Łączna absorpcja z wingami:</div>
+          <div id="sbTotalWithWingsDisplay" class="calc-result-sub sb-wings-inactive">Bez wingów</div>
+          <div id="sbTotalWithWingsMeta" class="sb-wings-meta">Wpisz % absorpcji skrzydeł powyżej, aby doliczyć</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SZCZEGÓŁY I BRAKUJĄCE STATYSTYKI -->
+    <div class="results-panel sb-details-panel">
+      <p><strong>Surowy SB przed zaokrągleniem:</strong> <span id="sbRawDisplay">10.00%</span></p>
+      <p><strong>Brakuje do Targetu (<span id="sbTargetLabel">90%</span>):</strong> <span id="sbMissingPercentDisplay" class="calc-time-highlight">80%</span></p>
+      <p><strong>Inwestując tylko w Agility:</strong> <span id="sbNeededAgiDisplay">4 000 AGI</span></p>
+      <p><strong>Inwestując tylko w Energy:</strong> <span id="sbNeededEneDisplay">16 000 ENE</span></p>
+    </div>
+
+    <!-- TRYB PODZIAŁU BRAKUJĄCYCH PUNKTÓW -->
+    <div class="calc-section-card sb-split-card">
+      <div class="sb-label-between">
+        <span class="calc-group-label sb-split-title">Podział brakujących punktów (AGI / ENE)</span>
+        <span id="sbSplitRatioLabel" class="boss-count-pill">100% AGI / 0% ENE</span>
+      </div>
+
+      <div class="sb-mode-buttons">
+        <button type="button" class="sb-mode-btn active" data-agi-share="100">Pure AGI</button>
+        <button type="button" class="sb-mode-btn" data-agi-share="50">Balanced</button>
+        <button type="button" class="sb-mode-btn" data-agi-share="0">Pure ENE</button>
+      </div>
+
+      <div class="sb-slider-wrap">
+        <input type="range" id="sbSplitSlider" min="0" max="100" step="5" value="100">
+      </div>
+
+      <div id="sbSplitResultBox" class="sb-split-result">
+        Brakuje: <strong>+4 000 AGI</strong> oraz <strong>+0 ENE</strong>
+      </div>
+    </div>
+
+    <!-- NOTATKA WYJAŚNIAJĄCA -->
+    <div class="sb-info-note">
+      ℹ️ <strong>Jak liczy silnik gry:</strong> Soul Barrier zlicza pełne progi co <strong>50 AGI</strong> i <strong>200 ENE</strong>, dodaje bonus ze Strengthenera, ucina końcówkę ułamkową w dół (<em>floor</em>) i ma twardy cap <strong>90%</strong>. Absorpcja ze skrzydeł łączy się multiplikatywnie (<code>1 - (1 - SB) &times; (1 - Wings)</code>) z zaokrągleniem wyniku w dół.
     </div>
   </div>
 

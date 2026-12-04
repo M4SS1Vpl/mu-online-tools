@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import { getAuth, signInWithPopup, GoogleAuthProvider, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
-import { getFirestore, doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+import { getFirestore, doc, setDoc, collection, addDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyAx6B6N7vMk-Cs78vg8pdM90KNx2ZoB1zs",
@@ -15,6 +15,15 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const provider = new GoogleAuthProvider();
 const db = getFirestore(app);
+
+// Adresy e-mail kont Google z uprawnieniami do edycji Księgi Zapytań
+const FAQ_ADMIN_EMAILS = ['gwgpolska@gmail.com'];
+
+function isFaqAdmin(user) {
+  const activeUser = user !== undefined ? user : auth.currentUser;
+  const email = (activeUser?.email || '').trim().toLowerCase();
+  return Boolean(email) && FAQ_ADMIN_EMAILS.includes(email);
+}
 // ==========================================
 // 1. GLOBALNE FUNKCJE I ZAKŁADKI
 // ==========================================
@@ -45,7 +54,7 @@ function switchTab(viewId) {
     if (loginSection) loginSection.scrollIntoView({ behavior: 'smooth' });
     return;
   }
-  const views = ['homeView', 'calcView', 'bossView', 'timerView', 'eventsView', 'speedView'];
+  const views = ['homeView', 'calcView', 'bossView', 'timerView', 'eventsView', 'speedView', 'faqView', 'sbView'];
 
   views.forEach(id => {
     const el = document.getElementById(id);
@@ -68,6 +77,8 @@ function switchTab(viewId) {
   if (viewId === 'bossView') document.getElementById('tabBossBtn')?.classList.add('active');
   if (viewId === 'timerView') document.getElementById('tabTimerBtn')?.classList.add('active');
   if (viewId === 'eventsView') document.getElementById('tabEventsBtn')?.classList.add('active');
+  if (viewId === 'faqView') document.getElementById('tabFaqBtn')?.classList.add('active');
+  if (viewId === 'sbView') document.getElementById('tabSbBtn')?.classList.add('active');
   if (viewId === 'speedView') {
     document.getElementById('tabSpeedBtn')?.classList.add('active');
     if (typeof updateSpeedGaps === 'function') {
@@ -690,6 +701,8 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('tabTimerBtn')?.addEventListener('click', () => switchTab('timerView'));
   document.getElementById('tabEventsBtn')?.addEventListener('click', () => switchTab('eventsView'));
   document.getElementById('tabSpeedBtn')?.addEventListener('click', () => switchTab('speedView'));
+  document.getElementById('tabFaqBtn')?.addEventListener('click', () => switchTab('faqView'));
+  document.getElementById('tabSbBtn')?.addEventListener('click', () => switchTab('sbView'));
 
   // Listener zmiany klasy w speed gaps
   document.getElementById('hero-class')?.addEventListener('change', updateSpeedGaps);
@@ -1496,7 +1509,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const mStr = String(m).padStart(2, '0');
         const sStr = String(s).padStart(2, '0');
-        let timerHTML = `<div class="event-card-timer">${hrs > 0 ? `${hrs}h ${mStr}m${sStr}s` : `${mStr}m${sStr}s`}</div>`;
+        let timerHTML = `<div class="event-card-timer">${hrs > 0 ? `${hrs}h ${mStr}m ${sStr}s` : `${mStr}m ${sStr}s`}</div>`;
 
         if (item.isOpen) {
           timerHTML = `
@@ -1825,6 +1838,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (displayNameSpan) displayNameSpan.textContent = `Witaj, ${user.displayName || user.email}!`;
       }
       setAccessRestrictions(true);
+      if (typeof window.refreshFaqAdminState === 'function') window.refreshFaqAdminState(user);
     } else {
       localStorage.removeItem("mu_logged_in");
       localStorage.removeItem("mu_user_email");
@@ -1839,6 +1853,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       updateLoginButtonState();
       setAccessRestrictions(false);
+      if (typeof window.refreshFaqAdminState === 'function') window.refreshFaqAdminState(null);
     }
   });
 
@@ -1894,5 +1909,474 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // ==========================================
+  // 10. KSIĘGA ZAPYTAŃ (FAQ / FIRESTORE)
+  // ==========================================
+  let faqEntries = [];
+  let faqLoadError = null;
+
+  const faqAdminPanel = document.getElementById('faqAdminPanel');
+  const faqToggleFormBtn = document.getElementById('faqToggleFormBtn');
+  const faqAdminForm = document.getElementById('faqAdminForm');
+  const faqEditIdInput = document.getElementById('faqEditId');
+  const faqQuestionInput = document.getElementById('faqQuestionInput');
+  const faqAnswerInput = document.getElementById('faqAnswerInput');
+  const faqSubmitBtn = document.getElementById('faqSubmitBtn');
+  const faqCancelEditBtn = document.getElementById('faqCancelEditBtn');
+  const faqSearchInput = document.getElementById('faqSearchInput');
+  const faqCountBadge = document.getElementById('faqCountBadge');
+  const faqListContainer = document.getElementById('faqListContainer');
+
+  function resetFaqForm(closeForm = false) {
+    if (faqEditIdInput) faqEditIdInput.value = '';
+    if (faqQuestionInput) faqQuestionInput.value = '';
+    if (faqAnswerInput) faqAnswerInput.value = '';
+    if (faqSubmitBtn) faqSubmitBtn.textContent = 'Dodaj do Księgi';
+    if (faqCancelEditBtn) faqCancelEditBtn.classList.add('hidden');
+    if (closeForm && faqAdminForm) {
+      faqAdminForm.classList.add('hidden');
+      if (faqToggleFormBtn) faqToggleFormBtn.textContent = '+ Dodaj wpis';
+    }
+  }
+
+  function refreshFaqAdminState(user) {
+    const admin = isFaqAdmin(user);
+    if (faqAdminPanel) {
+      faqAdminPanel.classList.toggle('hidden', !admin);
+    }
+    if (!admin) {
+      resetFaqForm(true);
+    }
+    renderFaqList();
+  }
+
+  window.refreshFaqAdminState = refreshFaqAdminState;
+
+  function renderFaqList() {
+    if (!faqListContainer) return;
+
+    const searchTerm = (faqSearchInput?.value || '').trim().toLowerCase();
+    const admin = isFaqAdmin();
+
+    const homeFaqBadge = document.getElementById('homeFaqBadge');
+    if (homeFaqBadge) {
+      if (faqEntries.length > 0) {
+        homeFaqBadge.textContent = `WPISY: ${faqEntries.length}`;
+        homeFaqBadge.classList.add('badge-active');
+      } else {
+        homeFaqBadge.textContent = 'FAQ • Q&A';
+        homeFaqBadge.classList.remove('badge-active');
+      }
+    }
+
+    if (faqLoadError) {
+      if (faqCountBadge) faqCountBadge.textContent = 'Wpisy: 0';
+      const isPerm = faqLoadError === 'permission-denied';
+      faqListContainer.innerHTML = `
+        <div class="faq-state-box faq-state-error">
+          <strong>${isPerm ? 'Brak uprawnień odczytu kolekcji "faq" w Firestore.' : 'Nie udało się pobrać wpisów Księgi Zapytań.'}</strong>
+          <p>${isPerm ? 'Ustaw reguły dostępu w panelu Firebase Firestore dla kolekcji <code>faq</code>, aby wpisy mogły się ładować.' : 'Sprawdź połączenie z internetem i odśwież stronę.'}</p>
+        </div>
+      `;
+      return;
+    }
+
+    const filtered = faqEntries.filter(item => {
+      if (!searchTerm) return true;
+      const q = (item.question || '').toLowerCase();
+      const a = (item.answer || '').toLowerCase();
+      return q.includes(searchTerm) || a.includes(searchTerm);
+    });
+
+    if (faqCountBadge) {
+      faqCountBadge.textContent = searchTerm
+        ? `Wyniki: ${filtered.length} / ${faqEntries.length}`
+        : `Wpisy: ${faqEntries.length}`;
+    }
+
+    if (faqEntries.length === 0) {
+      faqListContainer.innerHTML = `
+        <div class="faq-state-box">
+          📖 Księga Zapytań jest jeszcze pusta.${admin ? ' Kliknij <strong>„+ Dodaj wpis”</strong> powyżej, aby dodać pierwsze pytanie i odpowiedź.' : ''}
+        </div>
+      `;
+      return;
+    }
+
+    if (filtered.length === 0) {
+      faqListContainer.innerHTML = `
+        <div class="faq-state-box">
+          Nie znaleziono wpisów pasujących do hasła „${escapeHTML(faqSearchInput?.value || '')}”.
+        </div>
+      `;
+      return;
+    }
+
+    let html = '';
+    filtered.forEach((item, idx) => {
+      const adminActions = admin
+        ? `
+          <div class="faq-item-actions">
+            <button type="button" class="faq-action-btn faq-edit-btn" data-action="edit" data-id="${escapeHTML(item.id)}">Edytuj</button>
+            <button type="button" class="faq-action-btn faq-delete-btn" data-action="delete" data-id="${escapeHTML(item.id)}">Usuń</button>
+          </div>
+        `
+        : '';
+
+      html += `
+        <article class="faq-item-card" data-id="${escapeHTML(item.id)}">
+          <div class="faq-item-top">
+            <span class="faq-q-badge">PYTANIE #${idx + 1}</span>
+            ${adminActions}
+          </div>
+          <h3 class="faq-q-text">${escapeHTML(item.question)}</h3>
+          <div class="faq-a-box">${escapeHTML(item.answer)}</div>
+        </article>
+      `;
+    });
+
+    faqListContainer.innerHTML = html;
+  }
+
+  faqToggleFormBtn?.addEventListener('click', () => {
+    if (!faqAdminForm) return;
+    const willOpen = faqAdminForm.classList.contains('hidden');
+    if (willOpen) {
+      faqAdminForm.classList.remove('hidden');
+      faqToggleFormBtn.textContent = '− Zwiń formularz';
+      faqQuestionInput?.focus();
+    } else {
+      resetFaqForm(true);
+    }
+  });
+
+  faqCancelEditBtn?.addEventListener('click', () => {
+    resetFaqForm(true);
+  });
+
+  faqSearchInput?.addEventListener('input', () => {
+    renderFaqList();
+  });
+
+  faqAdminForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!isFaqAdmin()) {
+      alert('Brak uprawnień administratora do zapisu wpisów.');
+      return;
+    }
+
+    const question = (faqQuestionInput?.value || '').trim();
+    const answer = (faqAnswerInput?.value || '').trim();
+    const editId = (faqEditIdInput?.value || '').trim();
+
+    if (!question || !answer) {
+      alert('Wpisz zarówno pytanie, jak i odpowiedź.');
+      return;
+    }
+
+    const prevText = faqSubmitBtn ? faqSubmitBtn.textContent : '';
+    if (faqSubmitBtn) {
+      faqSubmitBtn.disabled = true;
+      faqSubmitBtn.textContent = 'Zapisywanie...';
+    }
+
+    try {
+      if (editId) {
+        await updateDoc(doc(db, 'faq', editId), {
+          question,
+          answer,
+          updatedAt: serverTimestamp()
+        });
+      } else {
+        await addDoc(collection(db, 'faq'), {
+          question,
+          answer,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+          authorEmail: auth.currentUser?.email || ''
+        });
+      }
+      playSound('click');
+      resetFaqForm(true);
+    } catch (err) {
+      console.error('Błąd zapisu wpisu w Księdze Zapytań:', err);
+      alert('Nie udało się zapisać wpisu w Firestore. Sprawdź reguły dostępu w Firebase Console.');
+    } finally {
+      if (faqSubmitBtn) {
+        faqSubmitBtn.disabled = false;
+        faqSubmitBtn.textContent = prevText || 'Dodaj do Księgi';
+      }
+    }
+  });
+
+  faqListContainer?.addEventListener('click', async (e) => {
+    const btn = e.target.closest('button[data-action]');
+    if (!btn || !isFaqAdmin()) return;
+
+    const action = btn.getAttribute('data-action');
+    const id = btn.getAttribute('data-id');
+    const entry = faqEntries.find(item => item.id === id);
+    if (!entry) return;
+
+    if (action === 'edit') {
+      if (faqAdminForm) faqAdminForm.classList.remove('hidden');
+      if (faqToggleFormBtn) faqToggleFormBtn.textContent = '− Zwiń formularz';
+      if (faqEditIdInput) faqEditIdInput.value = entry.id;
+      if (faqQuestionInput) faqQuestionInput.value = entry.question || '';
+      if (faqAnswerInput) faqAnswerInput.value = entry.answer || '';
+      if (faqSubmitBtn) faqSubmitBtn.textContent = 'Zapisz zmiany';
+      if (faqCancelEditBtn) faqCancelEditBtn.classList.remove('hidden');
+      faqAdminPanel?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      faqQuestionInput?.focus();
+    } else if (action === 'delete') {
+      if (!confirm(`Usunąć pytanie: "${entry.question}"?`)) return;
+      try {
+        await deleteDoc(doc(db, 'faq', entry.id));
+        if (faqEditIdInput?.value === entry.id) {
+          resetFaqForm(true);
+        }
+      } catch (err) {
+        console.error('Błąd usuwania wpisu FAQ:', err);
+        alert('Nie udało się usunąć wpisu z Firestore.');
+      }
+    }
+  });
+
+  try {
+    const faqQuery = query(collection(db, 'faq'), orderBy('createdAt', 'asc'));
+    onSnapshot(faqQuery, (snapshot) => {
+      faqLoadError = null;
+      faqEntries = snapshot.docs.map(docSnap => ({
+        id: docSnap.id,
+        ...docSnap.data()
+      }));
+      renderFaqList();
+    }, (error) => {
+      console.error('Błąd subskrypcji Księgi Zapytań:', error);
+      faqLoadError = error?.code || 'unknown';
+      renderFaqList();
+    });
+  } catch (err) {
+    console.error('Błąd inicjalizacji Księgi Zapytań:', err);
+    faqLoadError = err?.code || 'unknown';
+    renderFaqList();
+  }
+
+  refreshFaqAdminState(auth.currentUser);
+
+  // ==========================================
+  // 11. SB CALC (SOUL BARRIER CALCULATOR)
+  // ==========================================
+  const sbStrengthenerTable = [
+    0,     // 0
+    1.81,  // 1
+    3.03,  // 2
+    4.16,  // 3
+    5.22,  // 4
+    6.20,  // 5
+    7.10,  // 6
+    7.93,  // 7
+    8.69,  // 8
+    9.39,  // 9
+    10.02, // 10
+    10.59, // 11
+    11.10, // 12
+    11.56, // 13
+    11.97, // 14
+    12.33, // 15
+    12.65, // 16
+    12.92, // 17
+    13.16, // 18
+    13.36, // 19
+    13.52  // 20
+  ];
+
+  const sbSkillLevelEl = document.getElementById('sbSkillLevel');
+  if (sbSkillLevelEl) {
+    sbSkillLevelEl.innerHTML = sbStrengthenerTable
+      .map((bonus, lvl) => {
+        const bonusStr = bonus === 0 ? '0%' : `+${bonus.toFixed(2)}%`;
+        return `<option value="${lvl}">${lvl} / 20 (${bonusStr})</option>`;
+      })
+      .join('');
+  }
+
+  function formatSbRawPercent(val) {
+    return val.toFixed(2) + '%';
+  }
+
+  function calculateSoulBarrier() {
+    const baseAgiEl = document.getElementById('sbBaseAgi');
+    const bonusAgiEl = document.getElementById('sbBonusAgi');
+    const baseEneEl = document.getElementById('sbBaseEne');
+    const bonusEneEl = document.getElementById('sbBonusEne');
+    const targetEl = document.getElementById('sbTargetPercent');
+    const wingEl = document.getElementById('sbWingAbsorb');
+    const splitSliderEl = document.getElementById('sbSplitSlider');
+
+    if (!baseAgiEl || !sbSkillLevelEl) return;
+
+    const baseAgi = Math.max(0, Math.floor(parseFloat(baseAgiEl.value) || 0));
+    const bonusAgi = Math.max(0, Math.floor(parseFloat(bonusAgiEl?.value) || 0));
+    const baseEne = Math.max(0, Math.floor(parseFloat(baseEneEl?.value) || 0));
+    const bonusEne = Math.max(0, Math.floor(parseFloat(bonusEneEl?.value) || 0));
+
+    const totalAgi = baseAgi + bonusAgi;
+    const totalEne = baseEne + bonusEne;
+
+    const skillLevel = Math.min(20, Math.max(0, parseInt(sbSkillLevelEl.value, 10) || 0));
+    const skillBonus = sbStrengthenerTable[skillLevel] || 0;
+
+    const rawTargetStr = targetEl ? targetEl.value.trim() : '';
+    const parsedTarget = rawTargetStr === '' ? 90 : parseFloat(rawTargetStr);
+    const rawTarget = isNaN(parsedTarget) ? 90 : parsedTarget;
+    const clampedTarget = Math.min(90, Math.max(0, Math.floor(rawTarget)));
+
+    const capWarningEl = document.getElementById('sbTargetCapWarning');
+    if (capWarningEl) {
+      capWarningEl.classList.toggle('hidden', rawTarget <= 90);
+    }
+
+    const wingRaw = parseFloat(wingEl?.value);
+    const wingAbsorbPercent = (!isNaN(wingRaw) && wingRaw > 0) ? Math.min(100, wingRaw) : 0;
+
+    // 1. Formuła silnika gry MU Online (Global Webzen): progi co 50 AGI i 200 ENE + floor
+    const agiBonus = Math.floor(totalAgi / 50);
+    const eneBonus = Math.floor(totalEne / 200);
+    const rawSbPercent = 10 + agiBonus + eneBonus + skillBonus;
+    const effectiveSbPercent = Math.min(90, Math.floor(rawSbPercent));
+
+    // 2. Brakujące punkty statystyk na rzeczywistych progach
+    const missingSbPercent = Math.max(0, clampedTarget - effectiveSbPercent);
+    const agiShare = splitSliderEl ? Math.min(100, Math.max(0, parseInt(splitSliderEl.value, 10) || 0)) : 100;
+    const eneShare = 100 - agiShare;
+
+    let neededAgi = 0;
+    let neededEne = 0;
+    let splitAgi = 0;
+    let splitEne = 0;
+
+    if (missingSbPercent > 0) {
+      const neededWholePoints = Math.max(1, Math.ceil(clampedTarget - rawSbPercent - 1e-9));
+      const agiToNextStep = 50 - (totalAgi % 50);
+      const eneToNextStep = 200 - (totalEne % 200);
+
+      neededAgi = agiToNextStep + Math.max(0, neededWholePoints - 1) * 50;
+      neededEne = eneToNextStep + Math.max(0, neededWholePoints - 1) * 200;
+
+      const agiSteps = Math.round(neededWholePoints * (agiShare / 100));
+      const eneSteps = neededWholePoints - agiSteps;
+      splitAgi = agiSteps > 0 ? agiToNextStep + (agiSteps - 1) * 50 : 0;
+      splitEne = eneSteps > 0 ? eneToNextStep + (eneSteps - 1) * 200 : 0;
+    }
+
+    // Aktualizacja podglądu sumy statystyk i bonusu skilla
+    const totalAgiDisplay = document.getElementById('sbTotalAgiDisplay');
+    const totalEneDisplay = document.getElementById('sbTotalEneDisplay');
+    const skillBonusPill = document.getElementById('sbSkillBonusPill');
+    if (totalAgiDisplay) totalAgiDisplay.textContent = totalAgi.toLocaleString('pl-PL');
+    if (totalEneDisplay) totalEneDisplay.textContent = totalEne.toLocaleString('pl-PL');
+    if (skillBonusPill) skillBonusPill.textContent = skillBonus === 0 ? '0%' : `+${skillBonus.toFixed(2)}%`;
+
+    // Sam Soul Barrier (całkowity wynik z gry) + status capu 90%
+    const effectiveDisplay = document.getElementById('sbEffectiveDisplay');
+    const capStatusBadge = document.getElementById('sbCapStatusBadge');
+    const rawDisplay = document.getElementById('sbRawDisplay');
+
+    if (effectiveDisplay) effectiveDisplay.textContent = `${effectiveSbPercent}%`;
+    if (capStatusBadge) {
+      const isCapped = effectiveSbPercent >= 90;
+      capStatusBadge.textContent = isCapped ? 'OSIĄGNIĘTO CAP 90%' : 'PONIŻEJ CAPU 90%';
+      capStatusBadge.classList.toggle('sb-status-capped', isCapped);
+      capStatusBadge.classList.toggle('sb-status-below', !isCapped);
+    }
+    if (rawDisplay) {
+      rawDisplay.textContent = Math.floor(rawSbPercent) > 90
+        ? `${formatSbRawPercent(rawSbPercent)} (cap 90%)`
+        : formatSbRawPercent(rawSbPercent);
+    }
+
+    // 3. Łączna absorpcja z wingami na bazie nowego effectiveSbPercent
+    const wingsDisplay = document.getElementById('sbTotalWithWingsDisplay');
+    const wingsMeta = document.getElementById('sbTotalWithWingsMeta');
+    if (wingsDisplay && wingsMeta) {
+      if (wingAbsorbPercent > 0) {
+        const sbFrac = effectiveSbPercent / 100;
+        const wingFrac = wingAbsorbPercent / 100;
+        const totalAbsorbDecimal = 1 - (1 - sbFrac) * (1 - wingFrac);
+        const totalAbsorbPercent = Math.floor((totalAbsorbDecimal + 1e-12) * 100);
+
+        wingsDisplay.textContent = `${totalAbsorbPercent}%`;
+        wingsDisplay.classList.remove('sb-wings-inactive');
+        wingsMeta.textContent = `SB ${effectiveSbPercent}% + Wingi ${Number(wingAbsorbPercent.toFixed(2))}% (${totalAbsorbDecimal.toFixed(4)} → ${totalAbsorbPercent}%)`;
+      } else {
+        wingsDisplay.textContent = 'Bez wingów';
+        wingsDisplay.classList.add('sb-wings-inactive');
+        wingsMeta.textContent = `Liczono bez absorpcji skrzydeł — sam SB: ${effectiveSbPercent}%`;
+      }
+    }
+
+    // Target i brakujące statystyki
+    const targetLabel = document.getElementById('sbTargetLabel');
+    const missingDisplay = document.getElementById('sbMissingPercentDisplay');
+    const neededAgiDisplay = document.getElementById('sbNeededAgiDisplay');
+    const neededEneDisplay = document.getElementById('sbNeededEneDisplay');
+
+    if (targetLabel) targetLabel.textContent = `${clampedTarget}%`;
+    if (missingDisplay) {
+      missingDisplay.textContent = missingSbPercent > 0
+        ? `${missingSbPercent}%`
+        : '0% (Target osiągnięty!)';
+    }
+    if (neededAgiDisplay) {
+      neededAgiDisplay.textContent = missingSbPercent > 0
+        ? `+${neededAgi.toLocaleString('pl-PL')} AGI`
+        : '0 AGI';
+    }
+    if (neededEneDisplay) {
+      neededEneDisplay.textContent = missingSbPercent > 0
+        ? `+${neededEne.toLocaleString('pl-PL')} ENE`
+        : '0 ENE';
+    }
+
+    // Podział proporcjonalny
+    const splitRatioLabel = document.getElementById('sbSplitRatioLabel');
+    const splitResultBox = document.getElementById('sbSplitResultBox');
+    if (splitRatioLabel) splitRatioLabel.textContent = `${agiShare}% AGI / ${eneShare}% ENE`;
+    if (splitResultBox) {
+      if (missingSbPercent <= 0) {
+        splitResultBox.classList.add('sb-split-done');
+        splitResultBox.innerHTML = `Target <strong>${clampedTarget}%</strong> osiągnięty — potrzebujesz <strong>0 pkt</strong>!`;
+      } else {
+        splitResultBox.classList.remove('sb-split-done');
+        splitResultBox.innerHTML = `Potrzebujesz: <strong>+${splitAgi.toLocaleString('pl-PL')} AGI</strong> oraz <strong>+${splitEne.toLocaleString('pl-PL')} ENE</strong>`;
+      }
+    }
+
+    // Synchronizacja aktywnego przycisku trybu z suwakiem
+    document.querySelectorAll('#sbView .sb-mode-btn').forEach(btn => {
+      const btnShare = parseInt(btn.getAttribute('data-agi-share'), 10);
+      btn.classList.toggle('active', btnShare === agiShare);
+    });
+  }
+
+  const sbViewEl = document.getElementById('sbView');
+  if (sbViewEl) {
+    sbViewEl.addEventListener('input', calculateSoulBarrier);
+    sbViewEl.addEventListener('change', calculateSoulBarrier);
+
+    sbViewEl.querySelectorAll('.sb-mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const share = btn.getAttribute('data-agi-share');
+        const slider = document.getElementById('sbSplitSlider');
+        if (slider && share !== null) {
+          slider.value = share;
+          calculateSoulBarrier();
+        }
+      });
+    });
+  }
+
+  calculateSoulBarrier();
   updateSpeedGaps();
 });

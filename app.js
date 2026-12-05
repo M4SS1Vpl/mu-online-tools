@@ -1660,7 +1660,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // --- SILNIK EVENTÓW CYKLICZNYCH: CASTLE SIEGE, ARCA WAR, CRYWOLF ---
-  const CS_ANCHOR_START_MS = Date.UTC(2026, 11, 12, 20, 0, 0, 0); // 12 grudnia 2026, 20:00 UTC
+  const CS_ANCHOR_START_MS = Date.UTC(2026, 11, 5, 20, 0, 0, 0); // 5 grudnia 2026, 20:00 UTC
   const CS_DURATION_MS = 90 * 60 * 1000;
 
   function getCastleSiegeState(now) {
@@ -1721,7 +1721,7 @@ document.addEventListener('DOMContentLoaded', () => {
       phaseLabel = currentPhase.name;
       phaseDiffMs = currentPhase.endMs - nowMs;
     } else {
-      phaseLabel = 'Oczekiwanie (przed Application)';
+      phaseLabel = 'Application Period';
       phaseDiffMs = phases[0].startMs - nowMs;
     }
 
@@ -1771,10 +1771,12 @@ document.addEventListener('DOMContentLoaded', () => {
       { key: 'battle', name: 'Arca War Progress', startMs: m(16, 28), endMs: m(16, 58) }
     ];
 
+    const entranceStartMs = m(16, 20);
     const battleStartMs = m(16, 28);
     const battleEndMs = m(16, 58);
 
     const currentPhase = phases.find(p => nowMs >= p.startMs && nowMs < p.endMs) || null;
+    const phaseKey = currentPhase ? currentPhase.key : 'idle';
     const phaseLabel = currentPhase ? currentPhase.name : 'Przed rejestracją (Sobota)';
     const phaseDiffMs = currentPhase ? (currentPhase.endMs - nowMs) : (phases[0].startMs - nowMs);
 
@@ -1788,10 +1790,12 @@ document.addEventListener('DOMContentLoaded', () => {
       name: 'Arca War',
       map: 'Acheron',
       icon: '🔥',
+      entranceDate: new Date(entranceStartMs),
       startDate: new Date(battleStartMs),
       endDate: new Date(battleEndMs),
       phases,
       currentPhase,
+      phaseKey,
       phaseLabel,
       phaseDiffMs,
       isRunning,
@@ -1940,6 +1944,65 @@ document.addEventListener('DOMContentLoaded', () => {
     ];
 
     majorStates.forEach(st => {
+      if (st.key === 'aw') {
+        const entranceMs = st.entranceDate.getTime();
+        const entranceEndMs = entranceMs + 3 * 60000; // 16:20–16:23 UTC
+
+        // Jeśli jesteśmy już po wejściu (w trakcie Waiting Before Start lub samej bitwy),
+        // nie pokazujemy Arca War w górnym "Nadchodzące Eventy" — stan pokazuje karta na dole.
+        if (nowMs >= entranceEndMs) {
+          return;
+        }
+
+        const isEntranceOpen = nowMs >= entranceMs && nowMs < entranceEndMs;
+        const diffMs = isEntranceOpen ? (entranceEndMs - nowMs) : (entranceMs - nowMs);
+        const moreThanDay = diffMs >= DAY_MS;
+
+        items.push({
+          typeKey: st.key,
+          name: st.name,
+          icon: st.icon,
+          utcTime: null,
+          localLabel: moreThanDay ? formatLocalDateTime(st.entranceDate) : formatLocalHM(st.entranceDate),
+          customVerb: 'Wejście',
+          isDaily: false,
+          isOpen: isEntranceOpen,
+          isRunning: false,
+          isAlert5Min: isEntranceOpen,
+          diffMs,
+          sortGroup: isEntranceOpen ? 0 : 1,
+          sortTime: diffMs,
+          alertUniqueKey: `${st.key}_entrance_${st.entranceDate.toISOString()}`
+        });
+        return;
+      }
+      if (st.key === 'cs') {
+        const nextSiegeStartMs = st.isRunning
+          ? (st.startDate.getTime() + TWO_WEEKS_MS)
+          : st.startDate.getTime();
+        const diffMs = Math.max(0, nextSiegeStartMs - nowMs);
+        const isAlert5Min = diffMs > 0 && diffMs <= 300000;
+        const moreThanDay = diffMs >= DAY_MS;
+
+        items.push({
+          typeKey: st.key,
+          name: st.name,
+          icon: st.icon,
+          utcTime: null,
+          localLabel: moreThanDay
+            ? formatLocalDateTime(new Date(nextSiegeStartMs))
+            : formatLocalHM(new Date(nextSiegeStartMs)),
+          isDaily: false,
+          isOpen: false,
+          isRunning: false,
+          isAlert5Min,
+          diffMs,
+          sortGroup: isAlert5Min ? 0 : 1,
+          sortTime: diffMs,
+          alertUniqueKey: `${st.key}_${new Date(nextSiegeStartMs).toISOString()}`
+        });
+        return;
+      }
       const diffMs = st.mainDiffMs;
       const isUrgent = st.isRunning || st.isAlert5Min;
       const moreThanDay = diffMs >= DAY_MS;
@@ -2126,7 +2189,10 @@ document.addEventListener('DOMContentLoaded', () => {
   const eventSound = new Audio('sound/iEventStart.wav');
   const eventAlertPlayed = new Set();
 
-  function process5MinEventAlerts(items) {
+  const awGuildmateAlertPlayed = new Set();
+  const csWarn10MinAlertPlayed = new Set();
+
+  function process5MinEventAlerts(items, majorStates = []) {
     const soundToggle = document.getElementById('eventSoundToggle');
     if (!soundToggle || !soundToggle.checked) return;
 
@@ -2141,6 +2207,37 @@ document.addEventListener('DOMContentLoaded', () => {
         eventAlertPlayed.delete(item.alertUniqueKey);
       }
     });
+
+    // Dźwięk eventowy przy starcie Guildmate Registration w Arca War
+    const awState = majorStates.find(st => st.key === 'aw');
+    if (awState) {
+      const gmKey = `aw_member_reg_${awState.startDate.toISOString()}`;
+      if (awState.phaseKey === 'member_reg') {
+        if (!awGuildmateAlertPlayed.has(gmKey)) {
+          eventSound.currentTime = 0;
+          eventSound.play().catch(() => {});
+          awGuildmateAlertPlayed.add(gmKey);
+        }
+      } else {
+        awGuildmateAlertPlayed.delete(gmKey);
+      }
+    }
+
+    // Dźwięk eventowy 10 min przed startem Castle Siege
+    const csState = majorStates.find(st => st.key === 'cs');
+    if (csState) {
+      const csKey = `cs_warn_10min_${csState.startDate ? csState.startDate.toISOString() : 'default'}`;
+      const isCsWarn10Min = !csState.isRunning && csState.mainDiffMs > 0 && csState.mainDiffMs <= 600000;
+      if (isCsWarn10Min) {
+        if (!csWarn10MinAlertPlayed.has(csKey)) {
+          eventSound.currentTime = 0;
+          eventSound.play().catch(() => {});
+          csWarn10MinAlertPlayed.add(csKey);
+        }
+      } else {
+        csWarn10MinAlertPlayed.delete(csKey);
+      }
+    }
   }
 
   function formatLiveCardTimerHtml(item) {
@@ -2174,10 +2271,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function updateEventsSystem() {
     const now = new Date();
-    const { items } = buildUnifiedLiveEvents(now);
+    const { items, majorStates } = buildUnifiedLiveEvents(now);
     const top5 = items.slice(0, 5);
 
-    process5MinEventAlerts(items);
+    process5MinEventAlerts(items, majorStates);
 
     const gridContainer = document.getElementById('upcomingEventsList');
     if (gridContainer) {
@@ -2286,7 +2383,7 @@ document.addEventListener('DOMContentLoaded', () => {
           ? 'Zaplanowane Maintenance (własny termin):'
           : 'Najbliższe Maintenance (Local Time):';
         maintWindow.textContent = formatLocalWindow(maint.startDate, maint.endDate, false);
-        maintTimerLabel.textContent = 'Start za';
+        maintTimerLabel.textContent = 'Maintenance za';
         maintTimer.textContent = formatCountdown(maint.startDate.getTime() - now.getTime());
       }
     }
@@ -2309,11 +2406,26 @@ document.addEventListener('DOMContentLoaded', () => {
       const isLoggedIn = (auth && auth.currentUser) || localStorage.getItem("mu_logged_in") === "true";
 
       majorContainer.innerHTML = ordered.map(st => {
-        const clsList = ['major-event-card', `major-${st.key}`];
-        if (st.isRunning) clsList.push('major-running');
-        else if (st.isAlert5Min) clsList.push('major-alert-5min');
+        const isWarn10Min = st.key === 'cs' && !st.isRunning && st.mainDiffMs > 0 && st.mainDiffMs <= 600000;
 
-        const mainTimerPrefix = st.isRunning ? 'Koniec za ' : (st.isAlert5Min ? 'ZA < 5 MIN! ' : '');
+        const clsList = ['major-event-card', `major-${st.key}`];
+        if (st.key === 'aw') {
+          if (st.phaseKey === 'gm_reg') clsList.push('aw-phase-gm');
+          else if (st.phaseKey === 'member_reg') clsList.push('aw-phase-guildmate');
+          else if (st.phaseKey === 'entrance') clsList.push('aw-phase-entrance');
+          else if (st.phaseKey === 'wait') clsList.push('aw-phase-waiting');
+          else if (st.phaseKey === 'battle') clsList.push('aw-phase-battle');
+        } else if (st.key === 'cs') {
+          if (st.isRunning) clsList.push('major-running');
+          else if (isWarn10Min) clsList.push('cs-warn-10min');
+        } else {
+          if (st.isRunning) clsList.push('major-running');
+          else if (st.isAlert5Min) clsList.push('major-alert-5min');
+        }
+
+        const mainTimerPrefix = st.isRunning
+          ? 'Koniec za '
+          : (isWarn10Min ? 'Start za ' : (st.isAlert5Min ? 'ZA < 5 MIN! ' : ''));
         const mainTimerStr = `${mainTimerPrefix}${formatCountdown(st.mainDiffMs)}`;
         const rightTimeLabel = st.isRunning
           ? `Koniec: <strong>${formatLocalHM(st.endDate)}</strong>`

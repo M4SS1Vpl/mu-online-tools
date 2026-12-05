@@ -79,102 +79,191 @@
     </div>
   </div>
 
-  <!-- KARTA HOME -->
-  <div id="homeView" class="calculator-card">
-    <div class="home-live-header">
-      <div class="home-live-title-wrap">
-        <span class="home-live-title">Mu Online Global</span>
-        <span class="home-live-subtitle">Centrum podglądu na żywo</span>
+  <!-- KONTENER HOME: TRZY ODDZIELNE CHMURY Z PRZERWAMI -->
+  <div id="homeView">
+    <!-- CHMURA 1: ZEGARY UTC/LOCAL I MAINTENANCE -->
+    <div class="calculator-card" style="margin-bottom: 24px;">
+      <div class="home-world-section" style="margin-bottom: 0;">
+        <div class="home-clocks-bar">
+          <div class="home-clock-card">
+            <span class="home-clock-tag">UTC (BAZA GRY)</span>
+            <span id="homeUtcClock" class="home-clock-time">--:--:--</span>
+            <span id="homeUtcDate" class="home-clock-date">---</span>
+          </div>
+          <div class="home-clock-card home-clock-local">
+            <span id="homeLocalZoneTag" class="home-clock-tag">LOCAL TIME</span>
+            <span id="homeLocalClock" class="home-clock-time">--:--:--</span>
+            <span id="homeLocalDate" class="home-clock-date">---</span>
+          </div>
+        </div>
+
+        <!-- STATUS SERWERA I MAINTENANCE -->
+        <div id="serverStatusCard" class="server-status-card status-online">
+          <div class="server-status-top">
+            <div class="server-status-title-group">
+              <span id="serverStatusCapsule" class="server-status-capsule capsule-online">SERVER ONLINE</span>
+              <span class="server-status-sub">Harmonogram prac technicznych (Local Time)</span>
+            </div>
+            <button type="button" id="maintAdminToggleBtn" class="maint-admin-toggle-btn hidden">⚙️ Zarządzaj</button>
+          </div>
+
+          <div class="server-status-body">
+            <div class="server-maint-info">
+              <div id="serverMaintLabel" class="server-maint-label">Najbliższe Maintenance:</div>
+              <div id="serverMaintWindow" class="server-maint-window">Ładowanie...</div>
+            </div>
+            <div class="server-maint-countdown-box">
+              <span id="serverMaintTimerLabel" class="server-maint-timer-label">Za</span>
+              <span id="serverMaintTimer" class="server-maint-timer">--:--:--</span>
+            </div>
+          </div>
+
+          <!-- PANEL ADMINA MAINTENANCE (FIRESTORE) -->
+          <div id="maintAdminPanel" class="maint-admin-panel hidden">
+            <div class="maint-admin-head">
+              <span class="faq-admin-badge">PANEL ADMINA MAINTENANCE</span>
+              <span id="maintConfigModeBadge" class="maint-mode-pill">Tryb: Domyślny (Wt 07:00–09:00 UTC)</span>
+            </div>
+
+            <form id="maintAdminForm" class="maint-admin-form">
+              <div class="maint-admin-grid">
+                <div class="field-group">
+                  <label for="maintCustomStartInput">Własny start (Twój Local Time):</label>
+                  <input type="datetime-local" id="maintCustomStartInput" class="modern-input">
+                </div>
+                <div class="field-group">
+                  <label for="maintDurationInput">Czas trwania (minuty):</label>
+                  <input type="number" id="maintDurationInput" class="modern-input" min="5" max="1440" value="120">
+                </div>
+              </div>
+
+              <div class="maint-duration-presets">
+                <button type="button" class="maint-preset-btn" data-duration="120">2h (120m)</button>
+                <button type="button" class="maint-preset-btn" data-duration="180">3h (180m)</button>
+                <button type="button" class="maint-preset-btn" data-duration="360">6h (360m)</button>
+              </div>
+
+              <div class="maint-admin-actions">
+                <button type="submit" id="maintSaveCustomBtn" class="btn-primary">Ustaw własny termin</button>
+                <button type="button" id="maintSkipNextBtn" class="btn-secondary">Pomiń najbliższy wtorek</button>
+                <button type="button" id="maintResetDefaultBtn" class="btn-danger">Przywróć domyślny</button>
+              </div>
+            </form>
+          </div>
+        </div>
       </div>
-      <span class="live-badge home-live-badge">
-        <span class="live-dot"></span> LIVE
-      </span>
     </div>
 
-    <div id="homeQuickGrid" class="upcoming-events-grid home-quick-grid">
-      <div class="home-loading-msg">Ładowanie podglądu...</div>
+    <!-- CHMURA 2: MU ONLINE GLOBAL LIVE + CYKLE -->
+    <div class="calculator-card" style="margin-bottom: 24px;">
+      <div class="home-live-header">
+        <div class="home-live-title-wrap">
+          <span class="home-live-title">Mu Online Global Events</span>
+          <span class="home-live-subtitle">Centrum podglądu na żywo &bull; Godziny w Local Time</span>
+        </div>
+        <span class="live-badge home-live-badge">
+          <span class="live-dot"></span> LIVE
+        </span>
+      </div>
+
+      <div id="homeQuickGrid" class="upcoming-events-grid home-quick-grid">
+        <div class="home-loading-msg">Ładowanie podglądu...</div>
+      </div>
+
+      <!-- CYKLE EVENTÓW GŁÓWNYCH (CASTLE SIEGE, ARCA WAR, CRYWOLF) -->
+      <div class="home-world-section" style="margin-top: 16px; margin-bottom: 0;">
+        <div class="home-live-section-label home-major-header">
+          <span>Wydarzenia Cykliczne (Local Time)</span>
+        </div>
+        <div id="homeMajorEventsGrid" class="home-major-events-grid">
+          <div class="home-loading-msg">Ładowanie cykli wydarzeń...</div>
+        </div>
+      </div>
     </div>
 
-    <div class="home-hero">
-      <span class="home-hero-label">NARZĘDZIA PANELU</span>
-      <h2>🏠 Witaj w M4SS1V Tools!</h2>
-      <p>Zestaw pomocniczych narzędzi dla graczy MU Online, stworzony z myślą o precyzji i wygodzie podczas rozgrywki.</p>
-    </div>
-
-    <div class="home-grid">
-      <div class="home-card home-card-featured" onclick="switchTab('calcView')">
-        <div class="home-card-top">
-          <div class="home-card-icon-box">⚡</div>
-          <span class="home-card-badge badge-new">2w1 • NOWOŚĆ</span>
-        </div>
-        <h3>Exp Calc &amp; Boosts</h3>
-        <p>Oblicz czas do wbicia docelowego poziomu (1–1700) oraz zasymuluj przyrost EXP z aktywnymi boostami ze spotu.</p>
-        <div class="home-card-tags">
-          <span>Kalkulator LVL</span>
-          <span>Symulator Boostów</span>
-          <span>Party &amp; Seale</span>
-        </div>
-        <span class="home-card-btn">Otwórz narzędzie &rarr;</span>
+    <!-- CHMURA 3: NARZĘDZIA PANELU + KAFELKI -->
+    <div class="calculator-card">
+      <div class="home-hero" style="margin-top: 0;">
+        <span class="home-hero-label">NARZĘDZIA PANELU</span>
+        <h2>🏠 Witaj w M4SS1V Tools!</h2>
+        <p>Zestaw pomocniczych narzędzi dla graczy MU Online, stworzony z myślą o precyzji i wygodzie podczas rozgrywki.</p>
       </div>
 
-      <div class="home-card" onclick="switchTab('timerView')">
-        <div class="home-card-top">
-          <div class="home-card-icon-box">⏱️</div>
-          <span id="homeTimerBadge" class="home-card-badge">AUTOZAPIS</span>
+      <div class="home-grid">
+        <div class="home-card home-card-featured" onclick="switchTab('calcView')">
+          <div class="home-card-top">
+            <div class="home-card-icon-box">⚡</div>
+            <span class="home-card-badge badge-new">2w1 • NOWOŚĆ</span>
+          </div>
+          <h3>Exp Calc &amp; Boosts</h3>
+          <p>Oblicz czas do wbicia docelowego poziomu (1–1700) oraz zasymuluj przyrost EXP z aktywnymi boostami ze spotu.</p>
+          <div class="home-card-tags">
+            <span>Kalkulator LVL</span>
+            <span>Symulator Boostów</span>
+            <span>Party &amp; Seale</span>
+          </div>
+          <span class="home-card-btn">Otwórz narzędzie &rarr;</span>
         </div>
-        <h3>Wielokrotny Timer</h3>
-        <p>Odliczaj potki, spoty i buffy z zapisem w pamięci i alarmem dźwiękowym.</p>
-        <span class="home-card-btn">Otwórz narzędzie &rarr;</span>
-      </div>
 
-      <div class="home-card" onclick="switchTab('speedView')">
-        <div class="home-card-top">
-          <div class="home-card-icon-box">🗡️</div>
-          <span class="home-card-badge">16 KLAS</span>
+        <div class="home-card" onclick="switchTab('timerView')">
+          <div class="home-card-top">
+            <div class="home-card-icon-box">⏱️</div>
+            <span id="homeTimerBadge" class="home-card-badge">AUTOZAPIS</span>
+          </div>
+          <h3>Wielokrotny Timer</h3>
+          <p>Odliczaj potki, spoty i buffy z zapisem w pamięci i alarmem dźwiękowym.</p>
+          <span class="home-card-btn">Otwórz narzędzie &rarr;</span>
         </div>
-        <h3>Speed Gaps</h3>
-        <p>Sprawdź progi Attack Speed dla klas MU Online i uniknij zbugowanych animacji.</p>
-        <span class="home-card-btn">Otwórz narzędzie &rarr;</span>
-      </div>
 
-      <div id="homeBossCard" class="home-card" onclick="switchTab('bossView')">
-        <div class="home-card-top">
-          <div class="home-card-icon-box">💀</div>
-          <span id="homeBossBadge" class="home-card-badge">RESPAWNY</span>
+        <div class="home-card" onclick="switchTab('speedView')">
+          <div class="home-card-top">
+            <div class="home-card-icon-box">🗡️</div>
+            <span class="home-card-badge">16 KLAS</span>
+          </div>
+          <h3>Speed Gaps</h3>
+          <p>Sprawdź progi Attack Speed dla klas MU Online i uniknij zbugowanych animacji.</p>
+          <span class="home-card-btn">Otwórz narzędzie &rarr;</span>
         </div>
-        <h3>Boss Timer</h3>
-        <p>Śledź czasy respawnu bossów na kanałach CH z alertami dźwiękowymi.</p>
-        <span class="home-card-btn">Otwórz narzędzie &rarr;</span>
-      </div>
 
-      <div id="homeEventsCard" class="home-card" onclick="switchTab('eventsView')">
-        <div class="home-card-top">
-          <div class="home-card-icon-box">📅</div>
-          <span id="homeEventsBadge" class="home-card-badge">UTC &rarr; LOKALNY</span>
+        <div id="homeBossCard" class="home-card" onclick="switchTab('bossView')">
+          <div class="home-card-top">
+            <div class="home-card-icon-box">💀</div>
+            <span id="homeBossBadge" class="home-card-badge">RESPAWNY</span>
+          </div>
+          <h3>Boss Timer</h3>
+          <p>Śledź czasy respawnu bossów na kanałach CH z alertami dźwiękowymi.</p>
+          <span class="home-card-btn">Otwórz narzędzie &rarr;</span>
         </div>
-        <h3>Events</h3>
-        <p>Godziny wejść BC, DS i CC przeliczane na czas lokalny + alert 5 min przed.</p>
-        <span class="home-card-btn">Otwórz narzędzie &rarr;</span>
-      </div>
 
-      <div id="homeFaqCard" class="home-card" onclick="switchTab('faqView')">
-        <div class="home-card-top">
-          <div class="home-card-icon-box">📖</div>
-          <span id="homeFaqBadge" class="home-card-badge">FAQ &bull; Q&amp;A</span>
+        <div id="homeEventsCard" class="home-card" onclick="switchTab('eventsView')">
+          <div class="home-card-top">
+            <div class="home-card-icon-box">📅</div>
+            <span id="homeEventsBadge" class="home-card-badge">UTC &rarr; LOKALNY</span>
+          </div>
+          <h3>Events</h3>
+          <p>Godziny wejść BC, DS i CC przeliczane na czas lokalny + alert 5 min przed.</p>
+          <span class="home-card-btn">Otwórz narzędzie &rarr;</span>
         </div>
-        <h3>Księga Zapytań</h3>
-        <p>Proste i przejrzyste odpowiedzi na najczęstsze pytania graczy MU Online — wszystko w jednym miejscu.</p>
-        <span class="home-card-btn">Otwórz księgę &rarr;</span>
-      </div>
 
-      <div id="homeSbCard" class="home-card" onclick="switchTab('sbView')">
-        <div class="home-card-top">
-          <div class="home-card-icon-box">🛡️</div>
-          <span class="home-card-badge">DW / SM / GM</span>
+        <div id="homeFaqCard" class="home-card" onclick="switchTab('faqView')">
+          <div class="home-card-top">
+            <div class="home-card-icon-box">📖</div>
+            <span id="homeFaqBadge" class="home-card-badge">FAQ &bull; Q&amp;A</span>
+          </div>
+          <h3>Księga Zapytań</h3>
+          <p>Proste i przejrzyste odpowiedzi na najczęstsze pytania graczy MU Online — wszystko w jednym miejscu.</p>
+          <span class="home-card-btn">Otwórz księgę &rarr;</span>
         </div>
-        <h3>SB Calc</h3>
-        <p>Kalkulator Soul Barrier (cap 90%), absorpcji ze skrzydłami oraz brakujących punktów AGI / ENE.</p>
-        <span class="home-card-btn">Otwórz kalkulator &rarr;</span>
+
+        <div id="homeSbCard" class="home-card" onclick="switchTab('sbView')">
+          <div class="home-card-top">
+            <div class="home-card-icon-box">🛡️</div>
+            <span class="home-card-badge">DW / SM / GM</span>
+          </div>
+          <h3>SB Calc</h3>
+          <p>Kalkulator Soul Barrier (cap 90%), absorpcji ze skrzydłami oraz brakujących punktów AGI / ENE.</p>
+          <span class="home-card-btn">Otwórz kalkulator &rarr;</span>
+        </div>
       </div>
     </div>
   </div>
@@ -202,8 +291,9 @@
   <!-- WIDOK: EVENTS -->
   <div id="eventsView" class="calculator-card hidden">
     <div class="view-header">
-      <span class="home-hero-label">HARMONOGRAM UTC</span>
+      <span class="home-hero-label">HARMONOGRAM LOCAL TIME (BAZA UTC)</span>
       <h2>📅 Harmonogram Eventów</h2>
+      <p class="view-subtitle">Wszystkie godziny zostały automatycznie przeliczone z czasu serwera (UTC) na Twój Local Time.</p>
     </div>
     <label for="eventSoundToggle" class="boss-sound-toggle event-sound-pill">
       <input type="checkbox" id="eventSoundToggle" checked>
@@ -211,34 +301,58 @@
     </label>
     <div class="upcoming-events-section">
       <div style="display: flex; align-items: center; gap: 10px;">
-        <h3 style="margin: 0;">Eventy Global Mu Online</h3>
+        <h3 style="margin: 0;">Eventy Global Mu Online (Local Time)</h3>
         <span class="live-badge" style="position: relative; top: 6px;"><span class="live-dot"></span> LIVE</span>
       </div>
       <div id="upcomingEventsList" class="upcoming-events-grid"></div>
     </div>
     <div class="events-tables-section">
-      <h3 class="section-subtitle-main">Pełna Lista Godzin & Wymagany Level</h3>
+      <h3 class="section-subtitle-main">Pełna Lista Godzin &amp; Faz (Local Time)</h3>
       <div class="event-tabs-nav">
         <button class="event-tab-btn active" data-tab="bc">🏰 Blood Castle</button>
         <button class="event-tab-btn" data-tab="ds">😈 Devil Square</button>
         <button class="event-tab-btn" data-tab="cc">⚔️ Chaos Castle</button>
+        <button class="event-tab-btn" data-tab="aw">🔥 Arca War</button>
+        <button class="event-tab-btn" data-tab="cs">👑 Castle Siege</button>
+        <button class="event-tab-btn" data-tab="cw">🐺 Crywolf</button>
       </div>
       <div class="event-schedule-box event-tab-content active" id="tab-bc">
         <table class="event-clean-table">
-          <thead><tr><th>Lp.</th><th>Godzina Wejścia (Czas Lokalny)</th><th>Status</th></tr></thead>
+          <thead><tr><th>Lp.</th><th>Godzina Wejścia (Local Time)</th><th>Status</th></tr></thead>
           <tbody id="bcTableBody"></tbody>
         </table>
       </div>
       <div class="event-schedule-box event-tab-content" id="tab-ds" style="display: none;">
         <table class="event-clean-table">
-          <thead><tr><th>Lp.</th><th>Godzina Wejścia (Czas Lokalny)</th><th>Status</th></tr></thead>
+          <thead><tr><th>Lp.</th><th>Godzina Wejścia (Local Time)</th><th>Status</th></tr></thead>
           <tbody id="dsTableBody"></tbody>
         </table>
       </div>
       <div class="event-schedule-box event-tab-content" id="tab-cc" style="display: none;">
         <table class="event-clean-table">
-          <thead><tr><th>Lp.</th><th>Godzina Wejścia (Czas Lokalny)</th><th>Status</th></tr></thead>
+          <thead><tr><th>Lp.</th><th>Godzina Wejścia (Local Time)</th><th>Status</th></tr></thead>
           <tbody id="ccTableBody"></tbody>
+        </table>
+      </div>
+      <div class="event-schedule-box event-tab-content" id="tab-aw" style="display: none;">
+        <div id="awScheduleMeta" class="event-major-meta">Acheron &bull; Co tydzień w sobotę &bull; Walka 30 min (Local Time)</div>
+        <table class="event-clean-table event-phase-table">
+          <thead><tr><th>Faza</th><th>Okno (Local Time)</th><th>Odliczanie / Status</th></tr></thead>
+          <tbody id="awTableBody"></tbody>
+        </table>
+      </div>
+      <div class="event-schedule-box event-tab-content" id="tab-cs" style="display: none;">
+        <div id="csScheduleMeta" class="event-major-meta">Valley of Loren &bull; Cykl 14-dniowy &bull; Walka 90 min (Local Time)</div>
+        <table class="event-clean-table event-phase-table">
+          <thead><tr><th>Faza</th><th>Termin (Local Time)</th><th>Odliczanie / Status</th></tr></thead>
+          <tbody id="csTableBody"></tbody>
+        </table>
+      </div>
+      <div class="event-schedule-box event-tab-content" id="tab-cw" style="display: none;">
+        <div id="cwScheduleMeta" class="event-major-meta">Crywolf &bull; Co tydzień w środę &bull; Lv. 1000+ &bull; 15 min (Local Time)</div>
+        <table class="event-clean-table event-phase-table">
+          <thead><tr><th>Etap</th><th>Termin (Local Time)</th><th>Odliczanie / Status</th></tr></thead>
+          <tbody id="cwTableBody"></tbody>
         </table>
       </div>
     </div>

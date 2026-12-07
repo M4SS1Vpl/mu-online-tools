@@ -24,6 +24,7 @@ function isFaqAdmin(user) {
   const email = (activeUser?.email || '').trim().toLowerCase();
   return Boolean(email) && FAQ_ADMIN_EMAILS.includes(email);
 }
+
 // ==========================================
 // 1. GLOBALNE FUNKCJE I ZAKŁADKI
 // ==========================================
@@ -72,11 +73,17 @@ function switchTab(viewId) {
   const buttons = document.querySelectorAll('.tab-btn');
   buttons.forEach(btn => btn.classList.remove('active'));
 
-  if (viewId === 'homeView') document.getElementById('tabHomeBtn')?.classList.add('active');
+  if (viewId === 'homeView') {
+    document.getElementById('tabHomeBtn')?.classList.add('active');
+    if (typeof window.refreshWorldAndEvents === 'function') window.refreshWorldAndEvents(true);
+  }
   if (viewId === 'calcView') document.getElementById('tabCalcBtn')?.classList.add('active');
   if (viewId === 'bossView') document.getElementById('tabBossBtn')?.classList.add('active');
   if (viewId === 'timerView') document.getElementById('tabTimerBtn')?.classList.add('active');
-  if (viewId === 'eventsView') document.getElementById('tabEventsBtn')?.classList.add('active');
+  if (viewId === 'eventsView') {
+    document.getElementById('tabEventsBtn')?.classList.add('active');
+    if (typeof window.refreshWorldAndEvents === 'function') window.refreshWorldAndEvents(true);
+  }
   if (viewId === 'faqView') document.getElementById('tabFaqBtn')?.classList.add('active');
   if (viewId === 'sbView') document.getElementById('tabSbBtn')?.classList.add('active');
   if (viewId === 'speedView') {
@@ -606,7 +613,7 @@ function updateSpeedGaps() {
 
   const heroNameEl = document.getElementById('hero-name');
   const heroImgEl = document.getElementById('hero-img');
-  
+
   if (heroNameEl) heroNameEl.innerText = data.name;
   if (heroImgEl) {
     heroImgEl.src = data.img;
@@ -708,6 +715,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('hero-class')?.addEventListener('change', updateSpeedGaps);
 
   // SYSTEM DŹWIĘKÓW
+  const eventSound = new Audio('sound/iEventStart.wav');
   const sounds = {
     click: new Audio('sound/eMeleeHit5.wav'),
     warning: new Audio('sound/eMedal.wav'),
@@ -717,7 +725,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let audioUnlocked = false;
   function unlockAudio() {
     if (audioUnlocked) return;
-    Object.values(sounds).forEach(snd => {
+    [...Object.values(sounds), eventSound].forEach(snd => {
       snd.play().then(() => {
         snd.pause();
         snd.currentTime = 0;
@@ -763,18 +771,19 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
-    const remainingExp = remainingInCurrent + remainingFullLevels;
-    if (remainingExp <= 0) return { days: 0, hours: 0, minutes: 0, totalExp: 0, remainingInCurrent: 0 };
+    const totalExp = remainingInCurrent + remainingFullLevels;
+    const totalSeconds = Math.ceil(totalExp / expPerSecond);
+    const days = Math.floor(totalSeconds / 86400);
+    const hours = Math.floor((totalSeconds % 86400) / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
 
-    const totalSeconds = remainingExp / expPerSecond;
-    const totalMinutes = Math.round(totalSeconds / 60);
-
-    const days = Math.floor(totalMinutes / (24 * 60));
-    const minutesLeft = totalMinutes % (24 * 60);
-    const hours = Math.floor(minutesLeft / 60);
-    const minutes = minutesLeft % 60;
-
-    return { days, hours, minutes, totalExp: remainingExp, remainingInCurrent };
+    return {
+      remainingInCurrent,
+      totalExp,
+      days,
+      hours,
+      minutes
+    };
   }
 
   calcBtn?.addEventListener('click', () => {
@@ -803,7 +812,6 @@ document.addEventListener('DOMContentLoaded', () => {
   // ==========================================
   // 4B. OSOBNY SYMULATOR BOOSTÓW EXP
   // ==========================================
-  
   function getAutomaticPremiumMultiplier(sumA) {
     const points = [
       [0, 1.00],
@@ -815,8 +823,7 @@ document.addEventListener('DOMContentLoaded', () => {
       [365, 1.15],
       [380, 1.15],
       [400, 1.15],
-      [515, 1.24],
-      [565, 1.24],
+      [515, 1.22],
       [580, 1.24],
       [600, 1.24],
       [615, 1.26],
@@ -885,7 +892,6 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
 
-    // OBSŁUGA FEREA REGION PARTY EXP BUFF
     const fereaCheck = document.getElementById('fereaPartyCheck');
     const fereaSelect = document.getElementById('fereaPartySelect');
 
@@ -903,7 +909,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (selectedRing && selectedPet) {
       const ringType = selectedRing.dataset.ringType;
       if (ringType === 'pink_brown') {
-        extraComboBonus = 65; // Dodatkowy bonus zestawu dla Pink/Brown Panda
+        extraComboBonus = 65;
       }
     }
 
@@ -982,10 +988,10 @@ document.addEventListener('DOMContentLoaded', () => {
   const calcViewEl = document.getElementById('calcView');
   if (calcViewEl) {
     calcViewEl.addEventListener('change', (e) => {
-      if (!e.target.classList.contains('ascension-seal-exclusive') && 
-          !e.target.classList.contains('tali-exclusive') && 
-          !e.target.classList.contains('bol-exclusive') && 
-          !e.target.classList.contains('ring-exclusive') && 
+      if (!e.target.classList.contains('ascension-seal-exclusive') &&
+          !e.target.classList.contains('tali-exclusive') &&
+          !e.target.classList.contains('bol-exclusive') &&
+          !e.target.classList.contains('ring-exclusive') &&
           !e.target.classList.contains('pet-exclusive')) {
         updateBoostCalculator();
       }
@@ -1077,6 +1083,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  let lastBossTableSig = null;
+
   function renderBossTable() {
     bossData.sort((a, b) => new Date(a.targetTime) - new Date(b.targetTime));
 
@@ -1087,19 +1095,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const tbody = document.getElementById('bossTableBody');
     if (!tbody) return;
-    tbody.innerHTML = '';
 
     if (bossData.length === 0) {
-      const emptyTr = document.createElement('tr');
-      emptyTr.innerHTML = `<td colspan="6" class="boss-empty-cell">💀 Brak zaplanowanych bossów — wybierz bossa, kanał i wpisz czas powyżej.</td>`;
-      tbody.appendChild(emptyTr);
+      if (lastBossTableSig !== 'empty') {
+        tbody.innerHTML = `<tr><td colspan="6" class="boss-empty-cell">💀 Brak zaplanowanych bossów — wybierz bossa, kanał i wpisz czas powyżej.</td></tr>`;
+        lastBossTableSig = 'empty';
+      }
       updateSelectAllMasterCheckbox();
       return;
     }
 
     const now = new Date();
+    const soundToggle = document.getElementById('bossSoundToggle');
+    const isSoundEnabled = !soundToggle || soundToggle.checked;
 
-    bossData.forEach((item, index) => {
+    const computedRows = bossData.map((item) => {
       const tObj = new Date(item.targetTime);
       const secs = (tObj - now) / 1000;
 
@@ -1107,9 +1117,6 @@ document.addEventListener('DOMContentLoaded', () => {
       let statusClass = '';
       let rowStatusClass = '';
       let pillClass = 'time-normal';
-
-      const soundToggle = document.getElementById('bossSoundToggle');
-      const isSoundEnabled = !soundToggle || soundToggle.checked;
 
       if (secs > 120) {
         const mins = Math.ceil(secs / 60);
@@ -1136,11 +1143,52 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       }
 
-      const tr = document.createElement('tr');
-      let classList = [];
+      const classList = [];
       if (rowStatusClass) classList.push(rowStatusClass);
       if (selectedBossIds.has(item.id)) classList.push('selected');
-      if (classList.length > 0) tr.className = classList.join(' ');
+
+      return {
+        item,
+        tObj,
+        remainsText,
+        statusClass,
+        rowClassName: classList.join(' '),
+        pillClassName: `boss-time-pill ${pillClass}`
+      };
+    });
+
+    const tableSig = bossData.map(b => b.id).join('|');
+    if (lastBossTableSig === tableSig && tbody.children.length === computedRows.length) {
+      computedRows.forEach((rowInfo, index) => {
+        const tr = tbody.children[index];
+        if (!tr) return;
+        if (tr.className !== rowInfo.rowClassName) tr.className = rowInfo.rowClassName;
+
+        const chk = tr.querySelector('.boss-row-checkbox');
+        if (chk) chk.checked = selectedBossIds.has(rowInfo.item.id);
+
+        const nameCell = tr.children[3];
+        const chCell = tr.children[4];
+        if (nameCell && nameCell.className !== rowInfo.statusClass) nameCell.className = rowInfo.statusClass;
+        if (chCell && chCell.className !== rowInfo.statusClass) chCell.className = rowInfo.statusClass;
+
+        const pillEl = tr.querySelector('.boss-time-pill');
+        if (pillEl) {
+          if (pillEl.className !== rowInfo.pillClassName) pillEl.className = rowInfo.pillClassName;
+          if (pillEl.textContent !== rowInfo.remainsText) pillEl.textContent = rowInfo.remainsText;
+        }
+      });
+      updateSelectAllMasterCheckbox();
+      return;
+    }
+
+    lastBossTableSig = tableSig;
+    tbody.innerHTML = '';
+
+    computedRows.forEach((rowInfo, index) => {
+      const { item, tObj, remainsText, statusClass, rowClassName, pillClassName } = rowInfo;
+      const tr = document.createElement('tr');
+      if (rowClassName) tr.className = rowClassName;
 
       tr.innerHTML = `
         <td style="text-align: center;"><input type="checkbox" class="boss-row-checkbox" data-id="${item.id}" ${selectedBossIds.has(item.id) ? 'checked' : ''} style="cursor: pointer;"></td>
@@ -1148,7 +1196,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <td>${formatHM(tObj)}</td>
         <td class="${statusClass}">${escapeHTML(item.boss)}</td>
         <td class="${statusClass}">${renderChannelBadge(item.ch)}</td>
-        <td><span class="boss-time-pill ${pillClass}">${remainsText}</span></td>
+        <td><span class="${pillClassName}">${remainsText}</span></td>
       `;
 
       const checkbox = tr.querySelector('.boss-row-checkbox');
@@ -1223,14 +1271,15 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   document.getElementById('clearAllBossesBtn')?.addEventListener('click', () => {
-    if (confirm("Wyczyścić całą listę bossów?")) {
-      bossData = [];
-      playedWarning.clear();
-      playedReady.clear();
-      selectedBossIds.clear();
-      saveBosses();
-      renderBossTable();
-    }
+    if (bossData.length === 0) return;
+    if (!confirm("Czy na pewno chcesz wyczyścić całą listę bossów?")) return;
+
+    bossData = [];
+    selectedBossIds.clear();
+    playedWarning.clear();
+    playedReady.clear();
+    saveBosses();
+    renderBossTable();
   });
 
   // ==========================================
@@ -1379,6 +1428,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   renderCustomTimers();
+
   // ==========================================
   // 7. SYSTEM CZASU (UTC / LOCAL), MAINTENANCE I EVENTY
   // ==========================================
@@ -1468,7 +1518,6 @@ document.addEventListener('DOMContentLoaded', () => {
       candidateStartMs += 7 * DAY_MS;
     }
 
-    // Jeśli admin pominął ten konkretny wtorek, przejdź do kolejnego tygodnia
     if (skippedStartIso && new Date(candidateStartMs).toISOString() === skippedStartIso) {
       candidateStartMs += 7 * DAY_MS;
     }
@@ -1814,14 +1863,16 @@ document.addEventListener('DOMContentLoaded', () => {
       0, 0, 0, 0
     );
 
-    const startOffsetMs = (10 * 60 + 5) * 60000; // 10:05 UTC
-    const endOffsetMs = (10 * 60 + 20) * 60000;  // 10:20 UTC
+    const startOffsetMs = (10 * 60 + 5) * 60000;   // 10:05 UTC
+    const balgassOffsetMs = (10 * 60 + 15) * 60000; // 10:15 UTC (+10 min od startu)
+    const endOffsetMs = (10 * 60 + 20) * 60000;   // 10:20 UTC (15 min walki)
+
     if (nowMs >= wedMidnightMs + endOffsetMs) {
       wedMidnightMs += 7 * DAY_MS;
     }
 
     const battleStartMs = wedMidnightMs + startOffsetMs;
-    const balgassMs = wedMidnightMs + (10 * 60 + 15) * 60000;
+    const balgassMs = wedMidnightMs + balgassOffsetMs;
     const battleEndMs = wedMidnightMs + endOffsetMs;
 
     const phases = [
@@ -1832,16 +1883,22 @@ document.addEventListener('DOMContentLoaded', () => {
     const isRunning = nowMs >= battleStartMs && nowMs < battleEndMs;
     const diffToStartMs = battleStartMs - nowMs;
     const mainDiffMs = isRunning ? (battleEndMs - nowMs) : diffToStartMs;
+
+    const isWarn10Min = !isRunning && diffToStartMs > 0 && diffToStartMs <= 600000;
     const isAlert5Min = !isRunning && diffToStartMs > 0 && diffToStartMs <= 300000;
 
-    let phaseLabel = 'Lv. 1000+ • Balgass po 10 min';
-    let phaseDiffMs = diffToStartMs;
+    const balgassRemainingMs = isRunning ? Math.max(0, balgassMs - nowMs) : 0;
+    const balgassSpawned = isRunning && nowMs >= balgassMs;
+
+    let phaseLabel = 'Waiting for Start';
+    let phaseDiffMs = 0;
+
     if (isRunning) {
-      if (nowMs < balgassMs) {
-        phaseLabel = 'Oczekiwanie na Balgassa';
-        phaseDiffMs = balgassMs - nowMs;
+      if (!balgassSpawned) {
+        phaseLabel = 'Boss Respawn';
+        phaseDiffMs = balgassRemainingMs;
       } else {
-        phaseLabel = 'Balgass aktywny!';
+        phaseLabel = 'Balgass Active';
         phaseDiffMs = battleEndMs - nowMs;
       }
     }
@@ -1857,7 +1914,10 @@ document.addEventListener('DOMContentLoaded', () => {
       phases,
       phaseLabel,
       phaseDiffMs,
+      balgassRemainingMs,
+      balgassSpawned,
       isRunning,
+      isWarn10Min,
       isAlert5Min,
       mainDiffMs
     };
@@ -1910,7 +1970,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const nowMs = now.getTime();
     const items = [];
 
-    // 1. Codzienne eventy: Blood Castle, Devil Square, Chaos Castle
     Object.keys(eventsData).forEach(key => {
       const ev = eventsData[key];
       ev.times.forEach(utcTime => {
@@ -1936,7 +1995,6 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     });
 
-    // 2. Cykliczne eventy: Arca War, Castle Siege, Crywolf
     const majorStates = [
       getArcaWarState(now),
       getCastleSiegeState(now),
@@ -1946,10 +2004,8 @@ document.addEventListener('DOMContentLoaded', () => {
     majorStates.forEach(st => {
       if (st.key === 'aw') {
         const entranceMs = st.entranceDate.getTime();
-        const entranceEndMs = entranceMs + 3 * 60000; // 16:20–16:23 UTC
+        const entranceEndMs = entranceMs + 3 * 60000;
 
-        // Jeśli jesteśmy już po wejściu (w trakcie Waiting Before Start lub samej bitwy),
-        // nie pokazujemy Arca War w górnym "Nadchodzące Eventy" — stan pokazuje karta na dole.
         if (nowMs >= entranceEndMs) {
           return;
         }
@@ -1976,6 +2032,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         return;
       }
+
       if (st.key === 'cs') {
         const nextSiegeStartMs = st.isRunning
           ? (st.startDate.getTime() + TWO_WEEKS_MS)
@@ -2000,6 +2057,33 @@ document.addEventListener('DOMContentLoaded', () => {
           sortGroup: isAlert5Min ? 0 : 1,
           sortTime: diffMs,
           alertUniqueKey: `${st.key}_${new Date(nextSiegeStartMs).toISOString()}`
+        });
+        return;
+      }
+      if (st.key === 'cw') {
+        const startMs = st.startDate.getTime();
+        if (nowMs >= startMs) {
+          return;
+        }
+
+        const diffMs = startMs - nowMs;
+        const isAlert5Min = diffMs > 0 && diffMs <= 300000;
+        const moreThanDay = diffMs >= DAY_MS;
+
+        items.push({
+          typeKey: st.key,
+          name: st.name,
+          icon: st.icon,
+          utcTime: null,
+          localLabel: moreThanDay ? formatLocalDateTime(st.startDate) : formatLocalHM(st.startDate),
+          isDaily: false,
+          isOpen: false,
+          isRunning: false,
+          isAlert5Min,
+          diffMs,
+          sortGroup: isAlert5Min ? 0 : 1,
+          sortTime: diffMs,
+          alertUniqueKey: `${st.key}_start_${st.startDate.toISOString()}`
         });
         return;
       }
@@ -2066,7 +2150,6 @@ document.addEventListener('DOMContentLoaded', () => {
   function renderMajorEventTables(now) {
     const nowMs = now.getTime();
 
-    // Arca War tabela faz
     const awState = getArcaWarState(now);
     const awBody = document.getElementById('awTableBody');
     const awMeta = document.getElementById('awScheduleMeta');
@@ -2100,7 +2183,6 @@ document.addEventListener('DOMContentLoaded', () => {
       }).join('');
     }
 
-    // Castle Siege tabela faz
     const csState = getCastleSiegeState(now);
     const csBody = document.getElementById('csTableBody');
     const csMeta = document.getElementById('csScheduleMeta');
@@ -2134,7 +2216,6 @@ document.addEventListener('DOMContentLoaded', () => {
       }).join('');
     }
 
-    // Crywolf tabela etapów
     const cwState = getCrywolfState(now);
     const cwBody = document.getElementById('cwTableBody');
     const cwMeta = document.getElementById('cwScheduleMeta');
@@ -2186,17 +2267,20 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  const eventSound = new Audio('sound/iEventStart.wav');
   const eventAlertPlayed = new Set();
-
   const awGuildmateAlertPlayed = new Set();
   const csWarn10MinAlertPlayed = new Set();
+  const cwWarn10MinAlertPlayed = new Set();
+  const cwBalgassBossAlertPlayed = new Set();
 
   function process5MinEventAlerts(items, majorStates = []) {
+    const nowMs = Date.now();
     const soundToggle = document.getElementById('eventSoundToggle');
     if (!soundToggle || !soundToggle.checked) return;
 
     items.forEach(item => {
+      if (item.typeKey === 'cs') return;
+
       if (item.isAlert5Min) {
         if (!eventAlertPlayed.has(item.alertUniqueKey)) {
           eventSound.currentTime = 0;
@@ -2207,6 +2291,38 @@ document.addEventListener('DOMContentLoaded', () => {
         eventAlertPlayed.delete(item.alertUniqueKey);
       }
     });
+
+    // Crywolf: 10 min przed startem dźwięk eventu, a w 10. minucie walki dźwięk jak przy 2 min na bossie
+    const cwState = majorStates.find(st => st.key === 'cw');
+    if (cwState) {
+      const cwCycleId = cwState.startDate ? cwState.startDate.toISOString() : 'default';
+      const isCwWarn10Min = !cwState.isRunning && cwState.mainDiffMs > 0 && cwState.mainDiffMs <= 600000;
+      const cw10Key = `cw_warn_10min_${cwCycleId}`;
+
+      if (isCwWarn10Min) {
+        if (!cwWarn10MinAlertPlayed.has(cw10Key)) {
+          eventSound.currentTime = 0;
+          eventSound.play().catch(() => {});
+          cwWarn10MinAlertPlayed.add(cw10Key);
+        }
+      } else {
+        cwWarn10MinAlertPlayed.delete(cw10Key);
+      }
+
+      const balgassKey = `cw_balgass_${cwCycleId}`;
+      const balgassSpawnedNow = cwState.isRunning && nowMs >= cwState.balgassDate.getTime();
+      const bossSoundToggle = document.getElementById('bossSoundToggle');
+      const isBossSoundOn = !bossSoundToggle || bossSoundToggle.checked;
+
+      if (balgassSpawnedNow && isBossSoundOn) {
+        if (!cwBalgassBossAlertPlayed.has(balgassKey)) {
+          playSound('warning');
+          cwBalgassBossAlertPlayed.add(balgassKey);
+        }
+      } else if (!cwState.isRunning) {
+        cwBalgassBossAlertPlayed.delete(balgassKey);
+      }
+    }
 
     // Dźwięk eventowy przy starcie Guildmate Registration w Arca War
     const awState = majorStates.find(st => st.key === 'aw');
@@ -2243,72 +2359,82 @@ document.addEventListener('DOMContentLoaded', () => {
   function formatLiveCardTimerHtml(item) {
     const formatted = formatCountdown(item.diffMs);
     if (item.isOpen) {
-      return `
-        <div class="event-card-timer-box">
-          <span class="open-label">OTWARTE!</span>
-          <span class="event-card-timer">${formatted}</span>
-        </div>
-      `;
+      return `<div class="event-card-timer-box"><span class="open-label">OTWARTE!</span><span class="event-card-timer">${formatted}</span></div>`;
     }
     if (item.isRunning) {
-      return `
-        <div class="event-card-timer-box">
-          <span class="open-label">TRWA! KONIEC ZA</span>
-          <span class="event-card-timer">${formatted}</span>
-        </div>
-      `;
+      return `<div class="event-card-timer-box"><span class="open-label">TRWA! KONIEC ZA</span><span class="event-card-timer">${formatted}</span></div>`;
     }
     if (item.isAlert5Min) {
-      return `
-        <div class="event-card-timer-box">
-          <span class="open-label">START ZA &lt; 5 MIN!</span>
-          <span class="event-card-timer">${formatted}</span>
-        </div>
-      `;
+      return `<div class="event-card-timer-box"><span class="open-label">START ZA &lt; 5 MIN!</span><span class="event-card-timer">${formatted}</span></div>`;
     }
     return `<div class="event-card-timer">${formatted}</div>`;
   }
 
-  function updateEventsSystem() {
-    const now = new Date();
-    const { items, majorStates } = buildUnifiedLiveEvents(now);
-    const top5 = items.slice(0, 5);
+  let lastEventsLiveSig = null;
 
-    process5MinEventAlerts(items, majorStates);
+  function updateEventsSystem(now = new Date(), precomputedItems = null) {
+    const items = precomputedItems || buildUnifiedLiveEvents(now).items;
+    const top5 = items.slice(0, 5);
+    const nowMs = now.getTime();
 
     const gridContainer = document.getElementById('upcomingEventsList');
     if (gridContainer) {
-      gridContainer.innerHTML = '';
+      const liveSig = top5.map(i => i.alertUniqueKey).join('|');
+      const canPatchInPlace = lastEventsLiveSig === liveSig && gridContainer.children.length === top5.length;
 
-      top5.forEach((item) => {
-        const isPulsing = item.isOpen || item.isRunning || item.isAlert5Min;
-        const card = document.createElement('div');
-        card.className = `event-card ${isPulsing ? 'open-now' : ''}`;
-        const timeVerb = item.isDaily ? 'Wejście' : (item.isRunning ? 'Koniec' : 'Start');
-        const rightTime = item.isRunning && !item.isDaily
-          ? formatLocalHM(new Date(now.getTime() + item.diffMs))
-          : item.localLabel;
+      if (canPatchInPlace) {
+        top5.forEach((item, idx) => {
+          const card = gridContainer.children[idx];
+          if (!card) return;
+          const isPulsing = item.isOpen || item.isRunning || item.isAlert5Min;
+          const nextClass = `event-card ${isPulsing ? 'open-now' : ''}`;
+          if (card.className !== nextClass) card.className = nextClass;
 
-        card.innerHTML = `
-          <div class="event-card-name">
-            <span class="home-live-name-row">
-              <span class="home-live-icon">${item.icon || '📅'}</span>
-              <span>${item.name}</span>
-            </span>
-          </div>
-          ${formatLiveCardTimerHtml(item)}
-          <div class="event-card-localtime">${timeVerb}: <strong>${rightTime}</strong></div>
-        `;
-        gridContainer.appendChild(card);
-      });
+          const timerSlot = card.querySelector('.live-timer-slot');
+          if (timerSlot) {
+            const nextTimerHtml = formatLiveCardTimerHtml(item);
+            if (timerSlot.innerHTML !== nextTimerHtml) timerSlot.innerHTML = nextTimerHtml;
+          }
+
+          const timeVerb = item.customVerb || (item.isDaily ? 'Wejście' : (item.isRunning ? 'Koniec' : 'Start'));
+          const rightTime = item.isRunning && !item.isDaily
+            ? formatLocalHM(new Date(nowMs + item.diffMs))
+            : item.localLabel;
+          const localTimeEl = card.querySelector('.event-card-localtime');
+          const nextLocalHtml = `${timeVerb}: <strong>${rightTime}</strong>`;
+          if (localTimeEl && localTimeEl.innerHTML !== nextLocalHtml) localTimeEl.innerHTML = nextLocalHtml;
+        });
+      } else {
+        lastEventsLiveSig = liveSig;
+        gridContainer.innerHTML = '';
+
+        top5.forEach((item) => {
+          const isPulsing = item.isOpen || item.isRunning || item.isAlert5Min;
+          const card = document.createElement('div');
+          card.className = `event-card ${isPulsing ? 'open-now' : ''}`;
+          const timeVerb = item.customVerb || (item.isDaily ? 'Wejście' : (item.isRunning ? 'Koniec' : 'Start'));
+          const rightTime = item.isRunning && !item.isDaily
+            ? formatLocalHM(new Date(nowMs + item.diffMs))
+            : item.localLabel;
+
+          card.innerHTML = `
+            <div class="event-card-name">
+              <span class="home-live-name-row">
+                <span class="home-live-icon">${item.icon || '📅'}</span>
+                <span>${item.name}</span>
+              </span>
+            </div>
+            <div class="live-timer-slot">${formatLiveCardTimerHtml(item)}</div>
+            <div class="event-card-localtime">${timeVerb}: <strong>${rightTime}</strong></div>
+          `;
+          gridContainer.appendChild(card);
+        });
+      }
     }
 
     renderTables(items.filter(i => i.isDaily));
     renderMajorEventTables(now);
   }
-
-  setInterval(updateEventsSystem, 1000);
-  updateEventsSystem();
 
   function activateEventSubTab(tabKey) {
     document.querySelectorAll('.event-tab-btn').forEach(b => {
@@ -2331,8 +2457,10 @@ document.addEventListener('DOMContentLoaded', () => {
   // ==========================================
   // 8. WIDŻETY NA HOME (LIVE, ZEGARY, MAINTENANCE, CS/AW/CW)
   // ==========================================
+  let lastMajorSig = null;
+  let lastHomeQuickSig = null;
+
   function updateHomeWorldWidgets(now = new Date(), majorStates = null) {
-    // 1. Zegary UTC oraz Local Time
     const utcClockEl = document.getElementById('homeUtcClock');
     const utcDateEl = document.getElementById('homeUtcDate');
     const localClockEl = document.getElementById('homeLocalClock');
@@ -2355,7 +2483,6 @@ document.addEventListener('DOMContentLoaded', () => {
       localZoneTagEl.textContent = `LOCAL TIME (${getUserTimeZoneLabel()})`;
     }
 
-    // 2. Status Serwera i pętla Maintenance
     const maint = getMaintenanceState(now);
     const statusCard = document.getElementById('serverStatusCard');
     const statusCapsule = document.getElementById('serverStatusCapsule');
@@ -2388,7 +2515,6 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
-    // 3. Moduły Castle Siege, Arca War, Crywolf
     const majorContainer = document.getElementById('homeMajorEventsGrid');
     if (majorContainer) {
       const states = majorStates || [
@@ -2396,7 +2522,6 @@ document.addEventListener('DOMContentLoaded', () => {
         getArcaWarState(now),
         getCrywolfState(now)
       ];
-      // Kolejność na Home: Castle Siege, Arca War, Crywolf
       const ordered = [
         states.find(s => s.key === 'cs'),
         states.find(s => s.key === 'aw'),
@@ -2404,11 +2529,45 @@ document.addEventListener('DOMContentLoaded', () => {
       ].filter(Boolean);
 
       const isLoggedIn = (auth && auth.currentUser) || localStorage.getItem("mu_logged_in") === "true";
+      const majorSig = ordered.map(s => s.key).join('|');
+      const canPatchMajor = lastMajorSig === majorSig && majorContainer.children.length === ordered.length;
 
-      majorContainer.innerHTML = ordered.map(st => {
-        const isWarn10Min = st.key === 'cs' && !st.isRunning && st.mainDiffMs > 0 && st.mainDiffMs <= 600000;
+      if (!canPatchMajor) {
+        lastMajorSig = majorSig;
+        majorContainer.innerHTML = ordered.map(st => `
+          <div class="major-event-card major-${st.key}" data-major-key="${st.key}">
+            <div class="major-card-top">
+              <div class="major-card-title-wrap">
+                <span class="major-card-icon">${st.icon}</span>
+                <div>
+                  <div class="major-card-name">${st.name}</div>
+                  <div class="major-card-map">${st.map}</div>
+                </div>
+              </div>
+              <div class="major-card-main-timer"></div>
+            </div>
+            <div class="cw-balgass-row"></div>
+            <div class="major-card-bottom">
+              <div class="major-phase-pill"></div>
+              <div class="major-local-start"></div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      ordered.forEach((st, idx) => {
+        const card = majorContainer.children[idx];
+        if (!card) return;
+
+        const isWarn10Min =
+          (st.key === 'cs' || st.key === 'cw') &&
+          !st.isRunning &&
+          st.mainDiffMs > 0 &&
+          st.mainDiffMs <= 600000;
 
         const clsList = ['major-event-card', `major-${st.key}`];
+        if (isLoggedIn) clsList.push('major-event-clickable');
+
         if (st.key === 'aw') {
           if (st.phaseKey === 'gm_reg') clsList.push('aw-phase-gm');
           else if (st.phaseKey === 'member_reg') clsList.push('aw-phase-guildmate');
@@ -2418,9 +2577,21 @@ document.addEventListener('DOMContentLoaded', () => {
         } else if (st.key === 'cs') {
           if (st.isRunning) clsList.push('major-running');
           else if (isWarn10Min) clsList.push('cs-warn-10min');
+        } else if (st.key === 'cw') {
+          if (st.isRunning) clsList.push('major-running');
+          else if (isWarn10Min) clsList.push('cw-warn-10min');
         } else {
           if (st.isRunning) clsList.push('major-running');
           else if (st.isAlert5Min) clsList.push('major-alert-5min');
+        }
+
+        const nextCls = clsList.join(' ');
+        if (card.className !== nextCls) card.className = nextCls;
+
+        if (isLoggedIn) {
+          if (!card.onclick) card.onclick = () => window.openMajorEventTab(st.key);
+        } else if (card.onclick) {
+          card.onclick = null;
         }
 
         const mainTimerPrefix = st.isRunning
@@ -2430,33 +2601,59 @@ document.addEventListener('DOMContentLoaded', () => {
         const rightTimeLabel = st.isRunning
           ? `Koniec: <strong>${formatLocalHM(st.endDate)}</strong>`
           : `Start: <strong>${formatLocalDateTime(st.startDate)}</strong>`;
-        const phaseMiniStr = st.isRunning
-          ? ''
-          : ` <span class="major-phase-mini">(${formatCountdown(st.phaseDiffMs)})</span>`;
-        const clickHandler = isLoggedIn ? `onclick="openMajorEventTab('${st.key}')"` : '';
 
-        return `
-          <div class="${clsList.join(' ')}" ${clickHandler}>
-            <div class="major-card-top">
-              <div class="major-card-title-wrap">
-                <span class="major-card-icon">${st.icon}</span>
-                <div>
-                  <div class="major-card-name">${st.name}</div>
-                  <div class="major-card-map">${st.map}</div>
-                </div>
-              </div>
-              <div class="major-card-main-timer">${mainTimerStr}</div>
-            </div>
-            <div class="major-card-bottom">
-              <div class="major-phase-pill">
-                <span>Faza:</span>
-                <strong>${st.phaseLabel}</strong>${phaseMiniStr}
-              </div>
-              <div class="major-local-start">${rightTimeLabel}</div>
-            </div>
-          </div>
-        `;
-      }).join('');
+        const phaseMiniStr = (!st.isRunning && st.key !== 'cw' && st.phaseDiffMs > 0)
+          ? ` <span class="major-phase-mini">(${formatCountdown(st.phaseDiffMs)})</span>`
+          : '';
+        const phaseHtml = `<span>Faza:</span> <strong>${st.phaseLabel}</strong>${phaseMiniStr}`;
+
+        const mainTimerEl = card.querySelector('.major-card-main-timer');
+        if (mainTimerEl && mainTimerEl.textContent !== mainTimerStr) mainTimerEl.textContent = mainTimerStr;
+
+        const phasePillEl = card.querySelector('.major-phase-pill');
+        if (phasePillEl && phasePillEl.innerHTML !== phaseHtml) phasePillEl.innerHTML = phaseHtml;
+
+        const localStartEl = card.querySelector('.major-local-start');
+        if (localStartEl && localStartEl.innerHTML !== rightTimeLabel) localStartEl.innerHTML = rightTimeLabel;
+
+        const balgassRowEl = card.querySelector('.cw-balgass-row');
+        if (balgassRowEl) {
+          if (st.key === 'cw' && st.isRunning) {
+            const balgassLeftMs = Math.max(0, st.balgassDate.getTime() - now.getTime());
+            const elapsedSinceSpawnSec = balgassLeftMs === 0
+              ? Math.floor((now.getTime() - st.balgassDate.getTime()) / 1000)
+              : -1;
+            const isSpawnBannerVisible = balgassLeftMs === 0 && elapsedSinceSpawnSec >= 0 && elapsedSinceSpawnSec < 5;
+
+            if (balgassLeftMs > 0) {
+              const isImminent = balgassLeftMs <= 60000;
+              const nextLabel = isImminent ? 'BALGAS ZARAZ WCHODZI' : 'ODLICZANIE DO BALGASA';
+              const nextTimer = formatCountdown(balgassLeftMs);
+              const nextInnerHtml = `<span class="cw-balgass-label">${nextLabel}</span><span class="cw-balgass-timer">${nextTimer}</span>`;
+
+              const rowClasses = ['cw-balgass-row', 'is-visible'];
+              if (isImminent) rowClasses.push('is-imminent');
+
+              const nextRowCls = rowClasses.join(' ');
+              if (balgassRowEl.className !== nextRowCls) balgassRowEl.className = nextRowCls;
+              if (balgassRowEl.innerHTML !== nextInnerHtml) balgassRowEl.innerHTML = nextInnerHtml;
+            } else if (isSpawnBannerVisible) {
+              const spawnLeftSec = 5 - elapsedSinceSpawnSec;
+              const nextInnerHtml = `<span class="cw-balgass-label">BALGAS AKTYWNY</span><span class="cw-balgass-timer">${spawnLeftSec}s</span>`;
+              const nextRowCls = 'cw-balgass-row is-visible is-spawned';
+
+              if (balgassRowEl.className !== nextRowCls) balgassRowEl.className = nextRowCls;
+              if (balgassRowEl.innerHTML !== nextInnerHtml) balgassRowEl.innerHTML = nextInnerHtml;
+            } else {
+              if (balgassRowEl.className !== 'cw-balgass-row') balgassRowEl.className = 'cw-balgass-row';
+              if (balgassRowEl.innerHTML !== '') balgassRowEl.innerHTML = '';
+            }
+          } else {
+            if (balgassRowEl.className !== 'cw-balgass-row') balgassRowEl.className = 'cw-balgass-row';
+            if (balgassRowEl.innerHTML !== '') balgassRowEl.innerHTML = '';
+          }
+        }
+      });
     }
   }
 
@@ -2465,13 +2662,18 @@ document.addEventListener('DOMContentLoaded', () => {
     activateEventSubTab(tabKey);
   };
 
-  function updateHomeQuickWidgets() {
+  function updateHomeQuickWidgets(now = new Date(), precomputedItems = null, precomputedMajor = null) {
     const gridContainer = document.getElementById('homeQuickGrid');
-    const now = new Date();
     const nowMs = now.getTime();
     const isLoggedIn = (auth && auth.currentUser) || localStorage.getItem("mu_logged_in") === "true";
 
-    const { items, majorStates } = buildUnifiedLiveEvents(now);
+    let items = precomputedItems;
+    let majorStates = precomputedMajor;
+    if (!items || !majorStates) {
+      const built = buildUnifiedLiveEvents(now);
+      items = built.items;
+      majorStates = built.majorStates;
+    }
     const top2Events = items.slice(0, 2);
 
     if (gridContainer) {
@@ -2487,42 +2689,43 @@ document.addEventListener('DOMContentLoaded', () => {
         .sort((a, b) => a.remainingSeconds - b.remainingSeconds);
       const top2Timers = runningTimers.slice(0, 2);
 
-      let htmlContent = '';
+      const quickSig = [
+        isLoggedIn ? '1' : '0',
+        top2Events.map(e => e.alertUniqueKey).join(','),
+        top2Bosses.length > 0 ? top2Bosses.map(b => b.id).join(',') : 'empty_boss',
+        top2Timers.map(t => t.id).join(',')
+      ].join('|');
 
-      if (top2Events.length > 0) {
-        htmlContent += `<div class="home-live-section-label"><span>Nadchodzące Eventy (Local Time)</span></div>`;
-      }
+      const canPatchQuick = lastHomeQuickSig === quickSig;
 
-      top2Events.forEach(item => {
-        const isPulsing = item.isOpen || item.isRunning || item.isAlert5Min;
-        let cardClass = "event-card home-live-event";
-        if (isLoggedIn) cardClass += " home-live-clickable";
-        if (isPulsing) cardClass += " open-now";
+      if (canPatchQuick) {
+        top2Events.forEach((item, idx) => {
+          const card = gridContainer.querySelector(`[data-quick-ev="${idx}"]`);
+          if (!card) return;
+          const isPulsing = item.isOpen || item.isRunning || item.isAlert5Min;
+          let cardClass = "event-card home-live-event";
+          if (isLoggedIn) cardClass += " home-live-clickable";
+          if (isPulsing) cardClass += " open-now";
+          if (card.className !== cardClass) card.className = cardClass;
 
-        const clickAttr = isLoggedIn ? `onclick="openMajorEventTab('${item.isDaily ? item.typeKey : item.typeKey}')"` : '';
-        const timeVerb = item.isDaily ? 'Wejście' : (item.isRunning ? 'Koniec' : 'Start');
-        const rightTime = item.isRunning && !item.isDaily
-          ? formatLocalHM(new Date(nowMs + item.diffMs))
-          : item.localLabel;
+          const timerSlot = card.querySelector('.live-timer-slot');
+          if (timerSlot) {
+            const nextTimerHtml = formatLiveCardTimerHtml(item);
+            if (timerSlot.innerHTML !== nextTimerHtml) timerSlot.innerHTML = nextTimerHtml;
+          }
 
-        htmlContent += `
-          <div class="${cardClass}" ${clickAttr}>
-            <div class="event-card-name">
-              <span class="home-live-name-row">
-                <span class="home-live-icon">${item.icon || '📅'}</span>
-                <span>${item.name}</span>
-              </span>
-            </div>
-            ${formatLiveCardTimerHtml(item)}
-            <div class="event-card-localtime">${timeVerb}: <strong>${rightTime}</strong></div>
-          </div>
-        `;
-      });
+          const timeVerb = item.customVerb || (item.isDaily ? 'Wejście' : (item.isRunning ? 'Koniec' : 'Start'));
+          const rightTime = item.isRunning && !item.isDaily
+            ? formatLocalHM(new Date(nowMs + item.diffMs))
+            : item.localLabel;
+          const localTimeEl = card.querySelector('.event-card-localtime');
+          const nextLocalHtml = `${timeVerb}: <strong>${rightTime}</strong>`;
+          if (localTimeEl && localTimeEl.innerHTML !== nextLocalHtml) localTimeEl.innerHTML = nextLocalHtml;
+        });
 
-      htmlContent += `<div class="home-live-section-label"><span>Nadchodzące Bossy</span></div>`;
-
-      if (top2Bosses.length > 0) {
-        top2Bosses.forEach(boss => {
+        top2Bosses.forEach((boss, idx) => {
+          const card = gridContainer.querySelector(`[data-quick-boss="${idx}"]`);
+          if (!card) return;
           const totalSec = Math.floor(boss.diff / 1000);
           const hrs = Math.floor(totalSec / 3600);
           const m = Math.floor((totalSec % 3600) / 60);
@@ -2540,58 +2743,129 @@ document.addEventListener('DOMContentLoaded', () => {
             timerDisplay = "!!! READY !!!";
           }
 
-          const clickAttr = isLoggedIn ? `onclick="switchTab('bossView')"` : '';
-
-          htmlContent += `
-            <div class="${statusClass}" ${clickAttr}>
-              <div class="event-card-name">
-                <span class="home-live-boss-row">
-                  <span class="home-live-icon">💀</span>
-                  <span class="home-live-boss-stack">
-                    <span class="home-live-boss-name">${escapeHTML(boss.boss)}</span>
-                    ${renderChannelBadge(boss.ch)}
-                  </span>
-                </span>
-              </div>
-              <div class="event-card-timer">${timerDisplay}</div>
-              <div class="event-card-localtime">Resp: <strong>${formatHM(new Date(boss.targetTime))}</strong></div>
-            </div>
-          `;
+          if (card.className !== statusClass) card.className = statusClass;
+          const timerEl = card.querySelector('.event-card-timer');
+          if (timerEl && timerEl.textContent !== timerDisplay) timerEl.textContent = timerDisplay;
         });
-      } else {
-        htmlContent += `
-          <div class="event-card home-live-boss home-live-empty ${isLoggedIn ? 'home-live-clickable' : ''}" ${isLoggedIn ? "onclick=\"switchTab('bossView')\"" : ""}>
-            <div>
-              ${isLoggedIn ? "🔓" : "🔒"} Brak aktywnych respów. <span class="home-live-empty-cta">${isLoggedIn ? "Dodaj respawn &rarr;" : "Zaloguj się powyżej"}</span>
-            </div>
-          </div>
-        `;
-      }
 
-      if (top2Timers.length > 0) {
-        htmlContent += `<div class="home-live-section-label"><span>Moje Aktywne Timery</span></div>`;
-        top2Timers.forEach(timer => {
+        top2Timers.forEach((timer, idx) => {
+          const card = gridContainer.querySelector(`[data-quick-timer="${idx}"]`);
+          if (!card) return;
           const hrs = Math.floor(timer.remainingSeconds / 3600);
           const m = String(Math.floor((timer.remainingSeconds % 3600) / 60)).padStart(2, '0');
           const s = String(timer.remainingSeconds % 60).padStart(2, '0');
           const timeStr = hrs > 0 ? `${hrs}h ${m}m ${s}s` : `${m}m ${s}s`;
+          const timerEl = card.querySelector('.event-card-timer');
+          if (timerEl && timerEl.textContent !== timeStr) timerEl.textContent = timeStr;
+        });
+      } else {
+        lastHomeQuickSig = quickSig;
+        let htmlContent = '';
+
+        if (top2Events.length > 0) {
+          htmlContent += `<div class="home-live-section-label"><span>Nadchodzące Eventy (Local Time)</span></div>`;
+        }
+
+        top2Events.forEach((item, idx) => {
+          const isPulsing = item.isOpen || item.isRunning || item.isAlert5Min;
+          let cardClass = "event-card home-live-event";
+          if (isLoggedIn) cardClass += " home-live-clickable";
+          if (isPulsing) cardClass += " open-now";
+
+          const clickAttr = isLoggedIn ? `onclick="openMajorEventTab('${item.typeKey}')"` : '';
+          const timeVerb = item.customVerb || (item.isDaily ? 'Wejście' : (item.isRunning ? 'Koniec' : 'Start'));
+          const rightTime = item.isRunning && !item.isDaily
+            ? formatLocalHM(new Date(nowMs + item.diffMs))
+            : item.localLabel;
 
           htmlContent += `
-            <div class="event-card home-live-timer home-live-clickable" onclick="switchTab('timerView')">
+            <div class="${cardClass}" data-quick-ev="${idx}" ${clickAttr}>
               <div class="event-card-name">
                 <span class="home-live-name-row">
-                  <span class="home-live-icon">⏱️</span>
-                  <span>${escapeHTML(timer.label)}</span>
+                  <span class="home-live-icon">${item.icon || '📅'}</span>
+                  <span>${item.name}</span>
                 </span>
               </div>
-              <div class="event-card-timer" style="color: #00e69d;">${timeStr}</div>
-              <div class="event-card-localtime">Timer: <strong>Aktywny</strong></div>
+              <div class="live-timer-slot">${formatLiveCardTimerHtml(item)}</div>
+              <div class="event-card-localtime">${timeVerb}: <strong>${rightTime}</strong></div>
             </div>
           `;
         });
-      }
 
-      gridContainer.innerHTML = htmlContent;
+        htmlContent += `<div class="home-live-section-label"><span>Nadchodzące Bossy</span></div>`;
+
+        if (top2Bosses.length > 0) {
+          top2Bosses.forEach((boss, idx) => {
+            const totalSec = Math.floor(boss.diff / 1000);
+            const hrs = Math.floor(totalSec / 3600);
+            const m = Math.floor((totalSec % 3600) / 60);
+            const s = Math.floor(totalSec % 60);
+
+            let statusClass = "event-card home-live-boss";
+            if (isLoggedIn) statusClass += " home-live-clickable";
+            let timerDisplay = hrs > 0 ? `${hrs}h ${m}m ${s}s` : `${m}m ${String(s).padStart(2, '0')}s`;
+
+            if (totalSec <= 120 && totalSec > 0) {
+              statusClass += " open-now";
+              timerDisplay = `${totalSec} sek!`;
+            } else if (totalSec <= 0) {
+              statusClass += " open-now";
+              timerDisplay = "!!! READY !!!";
+            }
+
+            const clickAttr = isLoggedIn ? `onclick="switchTab('bossView')"` : '';
+
+            htmlContent += `
+              <div class="${statusClass}" data-quick-boss="${idx}" ${clickAttr}>
+                <div class="event-card-name">
+                  <span class="home-live-boss-row">
+                    <span class="home-live-icon">💀</span>
+                    <span class="home-live-boss-stack">
+                      <span class="home-live-boss-name">${escapeHTML(boss.boss)}</span>
+                      ${renderChannelBadge(boss.ch)}
+                    </span>
+                  </span>
+                </div>
+                <div class="event-card-timer">${timerDisplay}</div>
+                <div class="event-card-localtime">Resp: <strong>${formatHM(new Date(boss.targetTime))}</strong></div>
+              </div>
+            `;
+          });
+        } else {
+          htmlContent += `
+            <div class="event-card home-live-boss home-live-empty ${isLoggedIn ? 'home-live-clickable' : ''}" ${isLoggedIn ? "onclick=\"switchTab('bossView')\"" : ""}>
+              <div>
+                ${isLoggedIn ? "🔓" : "🔒"} Brak aktywnych respów. <span class="home-live-empty-cta">${isLoggedIn ? "Dodaj respawn &rarr;" : "Zaloguj się powyżej"}</span>
+              </div>
+            </div>
+          `;
+        }
+
+        if (top2Timers.length > 0) {
+          htmlContent += `<div class="home-live-section-label"><span>Moje Aktywne Timery</span></div>`;
+          top2Timers.forEach((timer, idx) => {
+            const hrs = Math.floor(timer.remainingSeconds / 3600);
+            const m = String(Math.floor((timer.remainingSeconds % 3600) / 60)).padStart(2, '0');
+            const s = String(timer.remainingSeconds % 60).padStart(2, '0');
+            const timeStr = hrs > 0 ? `${hrs}h ${m}m ${s}s` : `${m}m ${s}s`;
+
+            htmlContent += `
+              <div class="event-card home-live-timer home-live-clickable" data-quick-timer="${idx}" onclick="switchTab('timerView')">
+                <div class="event-card-name">
+                  <span class="home-live-name-row">
+                    <span class="home-live-icon">⏱️</span>
+                    <span>${escapeHTML(timer.label)}</span>
+                  </span>
+                </div>
+                <div class="event-card-timer" style="color: #00e69d;">${timeStr}</div>
+                <div class="event-card-localtime">Timer: <strong>Aktywny</strong></div>
+              </div>
+            `;
+          });
+        }
+
+        gridContainer.innerHTML = htmlContent;
+      }
 
       const timerBadge = document.getElementById('homeTimerBadge');
       if (timerBadge) {
@@ -2627,8 +2901,27 @@ document.addEventListener('DOMContentLoaded', () => {
     updateHomeWorldWidgets(now, majorStates);
   }
 
-  setInterval(updateHomeQuickWidgets, 1000);
-  updateHomeQuickWidgets();
+  function tickWorldAndEvents(forceAll = false) {
+    const now = new Date();
+    const { items, majorStates } = buildUnifiedLiveEvents(now);
+
+    process5MinEventAlerts(items, majorStates);
+
+    const homeViewEl = document.getElementById('homeView');
+    const eventsViewEl = document.getElementById('eventsView');
+
+    if (forceAll || (homeViewEl && !homeViewEl.classList.contains('hidden'))) {
+      updateHomeQuickWidgets(now, items, majorStates);
+    }
+    if (forceAll || (eventsViewEl && !eventsViewEl.classList.contains('hidden'))) {
+      updateEventsSystem(now, items);
+    }
+  }
+
+  window.refreshWorldAndEvents = tickWorldAndEvents;
+  setInterval(() => tickWorldAndEvents(false), 1000);
+  tickWorldAndEvents(true);
+
   // ==========================================
   // 9. GOOGLE AUTHENTICATION (FIREBASE)
   // ==========================================
@@ -2679,7 +2972,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  onAuthStateChanged(auth, async (user) => { 
+  onAuthStateChanged(auth, async (user) => {
     const profileContainer = document.getElementById("user-profile-info");
     const loginBtnContainer = document.getElementById("google-login-button");
     const displayNameSpan = document.getElementById("user-display-name");
@@ -2693,7 +2986,6 @@ document.addEventListener('DOMContentLoaded', () => {
       try {
         const userRef = doc(db, "users", user.uid);
         const termsAccepted = localStorage.getItem("mu_terms_accepted") === "true";
-        
         const marketingAccepted = localStorage.getItem("mu_marketing_accepted") === "true";
 
         await setDoc(userRef, {
@@ -2723,7 +3015,7 @@ document.addEventListener('DOMContentLoaded', () => {
       localStorage.removeItem("mu_user_name");
 
       if (profileContainer) profileContainer.style.display = "none";
-      
+
       const isSavedAgreement = localStorage.getItem("mu_terms_accepted") === "true";
       if (consentContainer) {
         consentContainer.style.display = isSavedAgreement ? "none" : "block";
@@ -3120,13 +3412,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const wingRaw = parseFloat(wingEl?.value);
     const wingAbsorbPercent = (!isNaN(wingRaw) && wingRaw > 0) ? Math.min(100, wingRaw) : 0;
 
-    // 1. Formuła silnika gry MU Online (Global Webzen): progi co 50 AGI i 200 ENE + floor
     const agiBonus = Math.floor(totalAgi / 50);
     const eneBonus = Math.floor(totalEne / 200);
     const rawSbPercent = 10 + agiBonus + eneBonus + skillBonus;
     const effectiveSbPercent = Math.min(90, Math.floor(rawSbPercent));
 
-    // 2. Brakujące punkty statystyk na rzeczywistych progach
     const missingSbPercent = Math.max(0, clampedTarget - effectiveSbPercent);
     const agiShare = splitSliderEl ? Math.min(100, Math.max(0, parseInt(splitSliderEl.value, 10) || 0)) : 100;
     const eneShare = 100 - agiShare;
@@ -3150,7 +3440,6 @@ document.addEventListener('DOMContentLoaded', () => {
       splitEne = eneSteps > 0 ? eneToNextStep + (eneSteps - 1) * 200 : 0;
     }
 
-    // Aktualizacja podglądu sumy statystyk i bonusu skilla
     const totalAgiDisplay = document.getElementById('sbTotalAgiDisplay');
     const totalEneDisplay = document.getElementById('sbTotalEneDisplay');
     const skillBonusPill = document.getElementById('sbSkillBonusPill');
@@ -3158,7 +3447,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (totalEneDisplay) totalEneDisplay.textContent = totalEne.toLocaleString('pl-PL');
     if (skillBonusPill) skillBonusPill.textContent = skillBonus === 0 ? '0%' : `+${skillBonus.toFixed(2)}%`;
 
-    // Sam Soul Barrier (całkowity wynik z gry) + status capu 90%
     const effectiveDisplay = document.getElementById('sbEffectiveDisplay');
     const capStatusBadge = document.getElementById('sbCapStatusBadge');
     const rawDisplay = document.getElementById('sbRawDisplay');
@@ -3171,12 +3459,11 @@ document.addEventListener('DOMContentLoaded', () => {
       capStatusBadge.classList.toggle('sb-status-below', !isCapped);
     }
     if (rawDisplay) {
-      rawDisplay.textContent = Math.floor(rawSbPercent) > 90
+      rawDisplay.textContent = rawSbPercent > 90
         ? `${formatSbRawPercent(rawSbPercent)} (cap 90%)`
         : formatSbRawPercent(rawSbPercent);
     }
 
-    // 3. Łączna absorpcja z wingami na bazie nowego effectiveSbPercent
     const wingsDisplay = document.getElementById('sbTotalWithWingsDisplay');
     const wingsMeta = document.getElementById('sbTotalWithWingsMeta');
     if (wingsDisplay && wingsMeta) {
@@ -3196,7 +3483,6 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
-    // Target i brakujące statystyki
     const targetLabel = document.getElementById('sbTargetLabel');
     const missingDisplay = document.getElementById('sbMissingPercentDisplay');
     const neededAgiDisplay = document.getElementById('sbNeededAgiDisplay');
@@ -3219,7 +3505,6 @@ document.addEventListener('DOMContentLoaded', () => {
         : '0 ENE';
     }
 
-    // Podział proporcjonalny
     const splitRatioLabel = document.getElementById('sbSplitRatioLabel');
     const splitResultBox = document.getElementById('sbSplitResultBox');
     if (splitRatioLabel) splitRatioLabel.textContent = `${agiShare}% AGI / ${eneShare}% ENE`;
@@ -3233,7 +3518,6 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
-    // Synchronizacja aktywnego przycisku trybu z suwakiem
     document.querySelectorAll('#sbView .sb-mode-btn').forEach(btn => {
       const btnShare = parseInt(btn.getAttribute('data-agi-share'), 10);
       btn.classList.toggle('active', btnShare === agiShare);

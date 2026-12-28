@@ -816,23 +816,22 @@ document.addEventListener('DOMContentLoaded', () => {
     const points = [
       [0, 1.00],
       [50, 1.00],
+      [100, 1.01],
       [150, 1.03],
-      [180, 1.06],
       [200, 1.06],
-      [310, 1.12],
-      [365, 1.15],
-      [380, 1.15],
-      [400, 1.15],
-      [515, 1.22],
-      [580, 1.24],
-      [600, 1.24],
+      [215, 1.08],
+      [245, 1.08],
+      [250, 1.08],
+      [300, 1.10],
+      [315, 1.12],
+      [345, 1.12],
+      [395, 1.15],
+      [415, 1.17],
+      [465, 1.19],
+      [495, 1.19],
       [615, 1.26],
-      [630, 1.26],
-      [665, 1.29],
       [695, 1.29],
-      [785, 1.30],
-      [815, 1.30],
-      [830, 1.30]
+      [815, 1.30]
     ];
 
     if (sumA <= points[0][0]) return points[0][1];
@@ -1005,7 +1004,8 @@ document.addEventListener('DOMContentLoaded', () => {
   // 5. BOSS TIMER LOGIKA
   // ==========================================
   let bossData = JSON.parse(localStorage.getItem('mu_boss_data') || '[]');
-  let selectedBossIds = new Set();
+  const bossReadyEnteredAt = new Map();
+  let editingBossId = null;
 
   function updateSystemClock() {
     const clockEl = document.getElementById('systemClock');
@@ -1024,6 +1024,110 @@ document.addEventListener('DOMContentLoaded', () => {
     localStorage.setItem('mu_boss_data', JSON.stringify(bossData));
   }
 
+  function parseBossHMInput(rawValue) {
+    const parts = rawValue.trim().split(':');
+    if (parts.length !== 2) {
+      alert("Format czasu to H:M (np. 0:30 lub 1:15)!");
+      return null;
+    }
+
+    const hStr = parts[0].trim();
+    const mStr = parts[1].trim();
+    if (!/^\d+$/.test(hStr) || !/^\d+$/.test(mStr)) {
+      alert("Wpisz poprawny czas w formacie H:M!");
+      return null;
+    }
+
+    const h = parseInt(hStr, 10);
+    const m = parseInt(mStr, 10);
+
+    if (isNaN(h) || isNaN(m) || h < 0 || m < 0 || m > 59 || (h === 0 && m === 0)) {
+      alert("Wpisz poprawny czas w formacie H:M!");
+      return null;
+    }
+
+    return { h, m };
+  }
+
+  function openBossEditModal(bossId) {
+    const targetBoss = bossData.find(b => b.id === bossId);
+    const modal = document.getElementById('bossEditModal');
+    const metaEl = document.getElementById('bossEditMeta');
+    const inputEl = document.getElementById('bossEditTimeInput');
+    if (!targetBoss || !modal || !inputEl) return;
+
+    editingBossId = bossId;
+    if (metaEl) {
+      metaEl.textContent = `${targetBoss.boss} • CH ${targetBoss.ch}`;
+    }
+    inputEl.value = '';
+    modal.classList.remove('hidden');
+    inputEl.focus();
+    setTimeout(() => {
+      if (editingBossId === bossId && !modal.classList.contains('hidden')) {
+        inputEl.focus();
+      }
+    }, 0);
+  }
+
+  function closeBossEditModal() {
+    const modal = document.getElementById('bossEditModal');
+    const inputEl = document.getElementById('bossEditTimeInput');
+    editingBossId = null;
+    if (modal) modal.classList.add('hidden');
+    if (inputEl) inputEl.value = '';
+  }
+
+  function submitBossEditModal() {
+    if (!editingBossId) return;
+    const targetBoss = bossData.find(b => b.id === editingBossId);
+    if (!targetBoss) {
+      closeBossEditModal();
+      return;
+    }
+
+    const inputEl = document.getElementById('bossEditTimeInput');
+    if (!inputEl) return;
+
+    const parsed = parseBossHMInput(inputEl.value);
+    if (!parsed) {
+      inputEl.focus();
+      return;
+    }
+
+    targetBoss.targetTime = new Date(Date.now() + (parsed.h * 3600 + parsed.m * 60) * 1000).toISOString();
+    playedWarning.delete(targetBoss.id);
+    playedReady.delete(targetBoss.id);
+    bossReadyEnteredAt.delete(targetBoss.id);
+
+    playSound('click');
+    saveBosses();
+    closeBossEditModal();
+    renderBossTable();
+  }
+
+  document.getElementById('bossEditSaveBtn')?.addEventListener('click', submitBossEditModal);
+  document.getElementById('bossEditCloseBtn')?.addEventListener('click', closeBossEditModal);
+  document.getElementById('bossEditTimeInput')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      submitBossEditModal();
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      closeBossEditModal();
+    }
+  });
+  document.getElementById('bossEditModal')?.addEventListener('click', (e) => {
+    if (e.target === e.currentTarget) {
+      closeBossEditModal();
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && editingBossId) {
+      closeBossEditModal();
+    }
+  });
+
   document.getElementById('addBossBtn')?.addEventListener('click', () => {
     const bossSelect = document.getElementById('bossSelect');
     const bossChEl = document.getElementById('bossCh');
@@ -1033,26 +1137,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const boss = bossSelect.value;
     const ch = bossChEl.value.trim();
-    const timeVal = bossTimeEl.value.trim();
 
     if (!ch) {
       alert("Podaj numer CH!");
       return;
     }
 
-    const parts = timeVal.split(':');
-    if (parts.length !== 2) {
-      alert("Format czasu to H:M (np. 0:30 lub 1:15)!");
-      return;
-    }
-
-    const h = parseInt(parts[0], 10);
-    const m = parseInt(parts[1], 10);
-
-    if (isNaN(h) || isNaN(m) || h < 0 || m < 0 || m > 59 || (h === 0 && m === 0)) {
-      alert("Wpisz poprawny czas w formacie H:M!");
-      return;
-    }
+    const parsed = parseBossHMInput(bossTimeEl.value);
+    if (!parsed) return;
 
     const duplicate = bossData.some(b => b.boss === boss && String(b.ch) === ch);
     if (duplicate) {
@@ -1060,7 +1152,7 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    const targetDate = new Date(Date.now() + (h * 3600 + m * 60) * 1000);
+    const targetDate = new Date(Date.now() + (parsed.h * 3600 + parsed.m * 60) * 1000);
     const internalId = 'boss_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6);
 
     bossData.push({
@@ -1101,11 +1193,11 @@ document.addEventListener('DOMContentLoaded', () => {
         tbody.innerHTML = `<tr><td colspan="6" class="boss-empty-cell">💀 Brak zaplanowanych bossów — wybierz bossa, kanał i wpisz czas powyżej.</td></tr>`;
         lastBossTableSig = 'empty';
       }
-      updateSelectAllMasterCheckbox();
       return;
     }
 
     const now = new Date();
+    const nowMs = now.getTime();
     const soundToggle = document.getElementById('bossSoundToggle');
     const isSoundEnabled = !soundToggle || soundToggle.checked;
 
@@ -1119,9 +1211,11 @@ document.addEventListener('DOMContentLoaded', () => {
       let pillClass = 'time-normal';
 
       if (secs > 120) {
+        bossReadyEnteredAt.delete(item.id);
         const mins = Math.ceil(secs / 60);
         remainsText = mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins} min`;
       } else if (secs > 0) {
+        bossReadyEnteredAt.delete(item.id);
         remainsText = `${Math.floor(secs)} sek!`;
         statusClass = 'status-warning';
         rowStatusClass = 'boss-warning';
@@ -1132,9 +1226,15 @@ document.addEventListener('DOMContentLoaded', () => {
           playedWarning.add(item.id);
         }
       } else {
+        if (!bossReadyEnteredAt.has(item.id)) {
+          bossReadyEnteredAt.set(item.id, nowMs);
+        }
+        const elapsedReadyMs = nowMs - bossReadyEnteredAt.get(item.id);
+        const readyStageClass = elapsedReadyMs < 60000 ? 'ready-wave' : 'ready-settled';
+
         remainsText = 'READY!';
         statusClass = 'status-ready';
-        rowStatusClass = 'boss-ready';
+        rowStatusClass = `boss-ready ${readyStageClass}`;
         pillClass = 'time-ready';
 
         if (!playedReady.has(item.id)) {
@@ -1143,16 +1243,13 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       }
 
-      const classList = [];
-      if (rowStatusClass) classList.push(rowStatusClass);
-      if (selectedBossIds.has(item.id)) classList.push('selected');
-
       return {
         item,
         tObj,
+        timeText: formatHM(tObj),
         remainsText,
         statusClass,
-        rowClassName: classList.join(' '),
+        rowClassName: rowStatusClass,
         pillClassName: `boss-time-pill ${pillClass}`
       };
     });
@@ -1162,13 +1259,15 @@ document.addEventListener('DOMContentLoaded', () => {
       computedRows.forEach((rowInfo, index) => {
         const tr = tbody.children[index];
         if (!tr) return;
+        tr.dataset.bossId = rowInfo.item.id;
         if (tr.className !== rowInfo.rowClassName) tr.className = rowInfo.rowClassName;
 
-        const chk = tr.querySelector('.boss-row-checkbox');
-        if (chk) chk.checked = selectedBossIds.has(rowInfo.item.id);
-
+        const lpCell = tr.children[1];
+        const timeCell = tr.children[2];
         const nameCell = tr.children[3];
         const chCell = tr.children[4];
+        if (lpCell && lpCell.textContent !== String(index + 1)) lpCell.textContent = String(index + 1);
+        if (timeCell && timeCell.textContent !== rowInfo.timeText) timeCell.textContent = rowInfo.timeText;
         if (nameCell && nameCell.className !== rowInfo.statusClass) nameCell.className = rowInfo.statusClass;
         if (chCell && chCell.className !== rowInfo.statusClass) chCell.className = rowInfo.statusClass;
 
@@ -1178,7 +1277,6 @@ document.addEventListener('DOMContentLoaded', () => {
           if (pillEl.textContent !== rowInfo.remainsText) pillEl.textContent = rowInfo.remainsText;
         }
       });
-      updateSelectAllMasterCheckbox();
       return;
     }
 
@@ -1186,98 +1284,59 @@ document.addEventListener('DOMContentLoaded', () => {
     tbody.innerHTML = '';
 
     computedRows.forEach((rowInfo, index) => {
-      const { item, tObj, remainsText, statusClass, rowClassName, pillClassName } = rowInfo;
+      const { item, timeText, remainsText, statusClass, rowClassName, pillClassName } = rowInfo;
       const tr = document.createElement('tr');
+      tr.dataset.bossId = item.id;
       if (rowClassName) tr.className = rowClassName;
 
       tr.innerHTML = `
-        <td style="text-align: center;"><input type="checkbox" class="boss-row-checkbox" data-id="${item.id}" ${selectedBossIds.has(item.id) ? 'checked' : ''} style="cursor: pointer;"></td>
+        <td style="text-align: center;"><button type="button" class="boss-delete-btn" title="Usuń bossa" aria-label="Usuń bossa">X</button></td>
         <td>${index + 1}</td>
-        <td>${formatHM(tObj)}</td>
+        <td>${timeText}</td>
         <td class="${statusClass}">${escapeHTML(item.boss)}</td>
         <td class="${statusClass}">${renderChannelBadge(item.ch)}</td>
         <td><span class="${pillClassName}">${remainsText}</span></td>
       `;
 
-      const checkbox = tr.querySelector('.boss-row-checkbox');
-
-      checkbox.addEventListener('click', (e) => {
+      const deleteBtn = tr.querySelector('.boss-delete-btn');
+      deleteBtn?.addEventListener('click', (e) => {
         e.stopPropagation();
-        if (checkbox.checked) {
-          selectedBossIds.add(item.id);
-          tr.classList.add('selected');
-        } else {
-          selectedBossIds.delete(item.id);
-          tr.classList.remove('selected');
-        }
-        updateSelectAllMasterCheckbox();
+        const bossId = tr.dataset.bossId;
+        const target = bossData.find(b => b.id === bossId);
+        const label = target ? `"${target.boss}" (CH ${target.ch})` : 'tego bossa';
+        if (!confirm(`Czy na pewno chcesz usunąć ${label}?`)) return;
+
+        bossData = bossData.filter(b => b.id !== bossId);
+        playedWarning.delete(bossId);
+        playedReady.delete(bossId);
+        bossReadyEnteredAt.delete(bossId);
+        if (editingBossId === bossId) closeBossEditModal();
+        saveBosses();
+        renderBossTable();
       });
 
       tr.addEventListener('click', (e) => {
-        if (e.target === checkbox) return;
-        checkbox.checked = !checkbox.checked;
-        if (checkbox.checked) {
-          selectedBossIds.add(item.id);
-          tr.classList.add('selected');
-        } else {
-          selectedBossIds.delete(item.id);
-          tr.classList.remove('selected');
-        }
-        updateSelectAllMasterCheckbox();
+        if (e.target.closest('.boss-delete-btn')) return;
+        const bossId = tr.dataset.bossId;
+        if (bossId) openBossEditModal(bossId);
       });
 
       tbody.appendChild(tr);
     });
-
-    updateSelectAllMasterCheckbox();
   }
-
-  function updateSelectAllMasterCheckbox() {
-    const masterCheckbox = document.getElementById('selectAllBosses');
-    if (!masterCheckbox || bossData.length === 0) {
-      if (masterCheckbox) masterCheckbox.checked = false;
-      return;
-    }
-    masterCheckbox.checked = bossData.every(b => selectedBossIds.has(b.id));
-  }
-
-  document.getElementById('selectAllBosses')?.addEventListener('change', function() {
-    if (this.checked) {
-      bossData.forEach(b => selectedBossIds.add(b.id));
-    } else {
-      selectedBossIds.clear();
-    }
-    renderBossTable();
-  });
 
   setInterval(renderBossTable, 1000);
   renderBossTable();
-
-  document.getElementById('removeSelectedBtn')?.addEventListener('click', () => {
-    if (selectedBossIds.size === 0) {
-      alert("Nie zaznaczono żadnych bossów do usunięcia.");
-      return;
-    }
-
-    selectedBossIds.forEach(id => {
-      playedWarning.delete(id);
-      playedReady.delete(id);
-    });
-
-    bossData = bossData.filter(b => !selectedBossIds.has(b.id));
-    selectedBossIds.clear();
-    saveBosses();
-    renderBossTable();
-  });
 
   document.getElementById('clearAllBossesBtn')?.addEventListener('click', () => {
     if (bossData.length === 0) return;
     if (!confirm("Czy na pewno chcesz wyczyścić całą listę bossów?")) return;
 
     bossData = [];
-    selectedBossIds.clear();
     playedWarning.clear();
     playedReady.clear();
+    bossReadyEnteredAt.clear();
+    closeBossEditModal();
     saveBosses();
     renderBossTable();
   });

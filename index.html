@@ -639,7 +639,7 @@
       <table class="boss-table">
         <thead>
           <tr>
-            <th style="width: 38px; text-align: center;"><input type="checkbox" id="selectAllBosses" style="cursor: pointer;"></th>
+            <th style="width: 38px; text-align: center;"></th>
             <th style="width: 34px;">Lp.</th>
             <th>Godzina</th>
             <th>Nazwa Bossa</th>
@@ -652,8 +652,24 @@
     </div>
 
     <div class="button-row" style="margin-top: 16px;">
-      <button id="removeSelectedBtn" class="btn-secondary">USUŃ ZAZNACZONE</button>
       <button id="clearAllBossesBtn" class="btn-danger">WYCZYŚĆ CAŁĄ LISTĘ</button>
+    </div>
+
+    <div id="bossEditModal" class="boss-edit-modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="bossEditTitle">
+      <div class="boss-edit-modal">
+        <div class="boss-edit-modal-header">
+          <span id="bossEditTitle" class="boss-edit-modal-title">Ustaw nowy czas respawnu</span>
+          <button type="button" id="bossEditCloseBtn" class="boss-edit-close-btn" aria-label="Zamknij">X</button>
+        </div>
+        <div id="bossEditMeta" class="boss-edit-meta"></div>
+        <div class="field-group" style="margin-bottom: 12px;">
+          <label for="bossEditTimeInput">Za ile (H:M):</label>
+          <input type="text" id="bossEditTimeInput" placeholder="H:M" class="modern-input" autocomplete="off">
+        </div>
+        <div class="boss-edit-actions">
+          <button type="button" id="bossEditSaveBtn" class="btn-primary">Dodaj</button>
+        </div>
+      </div>
     </div>
   </div>
 

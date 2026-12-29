@@ -1586,16 +1586,11 @@ input:focus, select:focus, textarea:focus {
   animation: bossRowSheenRight 1.65s linear infinite;
 }
 
-/* Stan READY! po 60s: zatrzymany ruch refleksu, czysta, statyczna, świecąca czerwień */
+/* Stan READY! po 60s: wygaszony wiersz w ciemnym tle tabeli + subtelny czerwony akcent z lewej */
 .boss-table tbody tr.boss-ready.ready-settled {
-  background-color: #d91b31 !important;
-  background-image: linear-gradient(90deg, #bd1426 0%, #df1f36 52%, #eb2d44 100%);
-  background-size: 100% 100%;
-  background-repeat: no-repeat;
-  box-shadow:
-    inset 3px 0 0 #ff7582,
-    inset 0 0 16px rgba(255, 85, 100, 0.42),
-    0 0 12px rgba(217, 27, 49, 0.35);
+  background-color: rgba(255, 255, 255, 0.02) !important;
+  background-image: none !important;
+  box-shadow: inset 2px 0 0 rgba(239, 68, 68, 0.42);
   animation: none !important;
 }
 
@@ -1670,12 +1665,60 @@ input:focus, select:focus, textarea:focus {
   cursor: pointer;
 }
 
+/* Wyciszenie elementów wewnątrz READY! po 60s przy zachowaniu świecącej pigułki READY! */
+.boss-table tr.boss-ready.ready-settled td {
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+
+.boss-table tr.boss-ready.ready-settled td:nth-child(2),
+.boss-table tr.boss-ready.ready-settled td:nth-child(3) {
+  color: #9ca3af !important;
+  text-shadow: none;
+}
+
+.boss-table tr.boss-ready.ready-settled td:nth-child(4) {
+  color: #cbd5e1 !important;
+  text-shadow: none;
+}
+
+.boss-table tr.boss-ready.ready-settled td:nth-child(5) {
+  color: #8b929e !important;
+  text-shadow: none;
+}
+
+.boss-table tr.boss-ready.ready-settled .boss-delete-btn {
+  background: rgba(239, 68, 68, 0.16);
+  border-color: rgba(239, 68, 68, 0.45);
+  color: #e58b94;
+  box-shadow: none;
+}
+
+.boss-table tr.boss-ready.ready-settled .boss-delete-btn:hover {
+  background: rgba(239, 68, 68, 0.85);
+  border-color: #ff7b87;
+  color: #ffffff;
+}
+
+.boss-table tr.boss-ready.ready-settled .boss-ch-pill,
+.boss-table tr.boss-ready.ready-settled .boss-ch-pill.ch-pvm,
+.boss-table tr.boss-ready.ready-settled .boss-ch-pill.ch-pvp {
+  color: #8b929e;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: none;
+  text-shadow: none;
+}
+
+.boss-table tr.boss-ready.ready-settled .ch-gold-tag {
+  color: #9ca3af;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: none;
+}
+
 .boss-table tbody tr.boss-ready.ready-settled:hover {
-  background-color: #eb243d !important;
-  box-shadow:
-    inset 3px 0 0 #ff9aa5,
-    inset 0 0 20px rgba(255, 110, 125, 0.5),
-    0 0 16px rgba(235, 36, 61, 0.45);
+  background-color: rgba(255, 255, 255, 0.055) !important;
+  box-shadow: inset 2px 0 0 rgba(239, 68, 68, 0.6);
   cursor: pointer;
 }
 

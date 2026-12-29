@@ -1586,11 +1586,21 @@ input:focus, select:focus, textarea:focus {
   animation: bossRowSheenRight 1.65s linear infinite;
 }
 
-/* Stan READY! po 60s: wygaszony wiersz w ciemnym tle tabeli + subtelny czerwony akcent z lewej */
+/* Stan READY! po 60s: czysty grafit + subtelna półprzezroczysta czerwona mgiełka i wyraźny lewy akcent */
 .boss-table tbody tr.boss-ready.ready-settled {
-  background-color: rgba(255, 255, 255, 0.02) !important;
-  background-image: none !important;
-  box-shadow: inset 2px 0 0 rgba(239, 68, 68, 0.42);
+  background-color: rgba(239, 68, 68, 0.055) !important;
+  background-image: linear-gradient(
+    90deg,
+    rgba(239, 68, 68, 0.13) 0%,
+    rgba(239, 68, 68, 0.04) 38%,
+    rgba(239, 68, 68, 0.01) 100%
+  ) !important;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  box-shadow:
+    inset 4px 0 0 #ef4444,
+    inset 0 1px 0 rgba(239, 68, 68, 0.18),
+    inset 0 -1px 0 rgba(239, 68, 68, 0.2);
   animation: none !important;
 }
 
@@ -1665,24 +1675,24 @@ input:focus, select:focus, textarea:focus {
   cursor: pointer;
 }
 
-/* Wyciszenie elementów wewnątrz READY! po 60s przy zachowaniu świecącej pigułki READY! */
+/* Czytelność i stonowanie elementów wewnątrz READY! po 60s przy zachowaniu świecącej pigułki READY! */
 .boss-table tr.boss-ready.ready-settled td {
-  border-bottom-color: rgba(255, 255, 255, 0.08);
+  border-bottom-color: rgba(239, 68, 68, 0.22);
 }
 
 .boss-table tr.boss-ready.ready-settled td:nth-child(2),
 .boss-table tr.boss-ready.ready-settled td:nth-child(3) {
-  color: #9ca3af !important;
-  text-shadow: none;
-}
-
-.boss-table tr.boss-ready.ready-settled td:nth-child(4) {
   color: #cbd5e1 !important;
   text-shadow: none;
 }
 
+.boss-table tr.boss-ready.ready-settled td:nth-child(4) {
+  color: #f1f5f9 !important;
+  text-shadow: none;
+}
+
 .boss-table tr.boss-ready.ready-settled td:nth-child(5) {
-  color: #8b929e !important;
+  color: #9ba3b0 !important;
   text-shadow: none;
 }
 
@@ -1702,23 +1712,32 @@ input:focus, select:focus, textarea:focus {
 .boss-table tr.boss-ready.ready-settled .boss-ch-pill,
 .boss-table tr.boss-ready.ready-settled .boss-ch-pill.ch-pvm,
 .boss-table tr.boss-ready.ready-settled .boss-ch-pill.ch-pvp {
-  color: #8b929e;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #9ba3b0;
+  background: rgba(17, 20, 27, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.15);
   box-shadow: none;
   text-shadow: none;
 }
 
 .boss-table tr.boss-ready.ready-settled .ch-gold-tag {
-  color: #9ca3af;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #aeb6c2;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.15);
   box-shadow: none;
 }
 
 .boss-table tbody tr.boss-ready.ready-settled:hover {
-  background-color: rgba(255, 255, 255, 0.055) !important;
-  box-shadow: inset 2px 0 0 rgba(239, 68, 68, 0.6);
+  background-color: rgba(239, 68, 68, 0.1) !important;
+  background-image: linear-gradient(
+    90deg,
+    rgba(239, 68, 68, 0.18) 0%,
+    rgba(239, 68, 68, 0.06) 45%,
+    rgba(239, 68, 68, 0.02) 100%
+  ) !important;
+  box-shadow:
+    inset 4px 0 0 #ff4d5a,
+    inset 0 1px 0 rgba(239, 68, 68, 0.28),
+    inset 0 -1px 0 rgba(239, 68, 68, 0.3);
   cursor: pointer;
 }
 

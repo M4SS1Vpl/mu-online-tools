@@ -812,8 +812,33 @@ document.addEventListener('DOMContentLoaded', () => {
   // ==========================================
   // 4B. OSOBNY SYMULATOR BOOSTÓW EXP
   // ==========================================
-  function getAutomaticPremiumMultiplier(sumA) {
-    const points = [
+  function getAutomaticPremiumMultiplier(sumA, levelRange = '800+') {
+    const points800Plus = [
+      [0, 1.00],
+      [50, 1.00],
+      [80, 1.01],
+      [100, 1.01],
+      [150, 1.03],
+      [165, 1.06],
+      [200, 1.06],
+      [215, 1.08],
+      [250, 1.08],
+      [265, 1.10],
+      [300, 1.10],
+      [350, 1.12],
+      [365, 1.15],
+      [400, 1.15],
+      [465, 1.19],
+      [515, 1.22],
+      [565, 1.24],
+      [600, 1.24],
+      [615, 1.26],
+      [665, 1.29],
+      [715, 1.30],
+      [765, 1.30]
+    ];
+
+    const pointsDefault = [
       [0, 1.00],
       [50, 1.00],
       [100, 1.01],
@@ -834,6 +859,8 @@ document.addEventListener('DOMContentLoaded', () => {
       [815, 1.30]
     ];
 
+    const points = levelRange === '800+' ? points800Plus : pointsDefault;
+
     if (sumA <= points[0][0]) return points[0][1];
     if (sumA >= points[points.length - 1][0]) return points[points.length - 1][1];
 
@@ -841,7 +868,8 @@ document.addEventListener('DOMContentLoaded', () => {
       const [x0, y0] = points[i];
       const [x1, y1] = points[i + 1];
       if (sumA >= x0 && sumA <= x1) {
-        return y0 + ((sumA - x0) / (x1 - x0)) * (y1 - y0);
+        const interpolated = y0 + ((sumA - x0) / (x1 - x0)) * (y1 - y0);
+        return Math.min(1.30, Math.round(interpolated * 100) / 100);
       }
     }
     return 1.30;
@@ -938,7 +966,7 @@ document.addEventListener('DOMContentLoaded', () => {
       multiplierB *= parseFloat(speedServerCheck.value);
     }
 
-    const autoPremiumMult = getAutomaticPremiumMultiplier(sumGroupA);
+    const autoPremiumMult = getAutomaticPremiumMultiplier(sumGroupA, levelRange);
     multiplierB *= autoPremiumMult;
 
     const autoPremiumDisplayEl = document.getElementById('autoPremiumDisplay');
